@@ -4,7 +4,8 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  APPROVAL_PROMPT, CLEAR_CONTEXT_PREAMBLE, RULEBOOK, approvalKind, newPlanFile, planFromPrompt, planFromTranscript, plansDir, recordApproval,
+  APPROVAL_PROMPT, CLEAR_CONTEXT_PREAMBLE, NEAR_MISS_NOTICE, RULEBOOK, approvalKind, nearMissNotice, newPlanFile, planFromPrompt, planFromTranscript,
+  plansDir, recordApproval,
 } from './approval.mjs';
 import { payload, transcript } from '../../../tests/fixtures/codex/payloads.mjs';
 
@@ -24,12 +25,34 @@ describe('which prompts approve a plan', () => {
     expect(approvalKind(`  ${APPROVAL_PROMPT}\n`)).toBe('same-thread');
   });
 
+  it('reads the "Please implement the plan." a Codex button sends as an approval in the same thread', () => {
+    expect(approvalKind('Please implement the plan.')).toBe('same-thread');
+    expect(approvalKind('Please implement this plan')).toBe('same-thread');
+  });
+
   // A sentence that merely contains the words approves nothing.
   it('approves nothing with any other prompt', () => {
     expect(approvalKind(payload('user-prompt-submit', {}, paths).prompt)).toBe(null);
-    expect(approvalKind(`Please ${APPROVAL_PROMPT}`)).toBe(null);
+    expect(approvalKind(`Please don't ${APPROVAL_PROMPT}`)).toBe(null);
     expect(approvalKind(`${APPROVAL_PROMPT} And then commit.`)).toBe(null);
     expect(approvalKind('')).toBe(null);
+  });
+});
+
+describe('a prompt that reads like an approval and is not one', () => {
+  it('gets a notice when it mentions implementing or approving the plan', () => {
+    expect(NEAR_MISS_NOTICE).toBe('This prompt was not read as a plan approval, so nothing was recorded. '
+      + 'To approve the latest plan, send `Implement the plan.` on its own.');
+    for (const prompt of ["Don't implement the plan", 'Please implement the plan and commit', 'Can you approve the plan?', 'Plan approved, but wait']) {
+      expect(nearMissNotice(prompt), prompt).toBe(NEAR_MISS_NOTICE);
+    }
+  });
+
+  it('gets none when it approves, or does not mention both the plan and implementing or approving it', () => {
+    for (const prompt of ['Please implement the plan.', 'Go ahead and implement this plan, thanks!', 'Plan adding a file', 'Implement it',
+      'Approved, go ahead.', 'Implement plans', '']) {
+      expect(nearMissNotice(prompt), prompt).toBeNull();
+    }
   });
 });
 

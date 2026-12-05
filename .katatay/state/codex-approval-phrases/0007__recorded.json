@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "seq": 7,
+  "prev": "553ea7b6f640191794392617adcceffb0b81f6705051c7491dda0c38551636be",
+  "ts": "2026-12-05T21:17:15.965Z",
+  "event": "recorded",
+  "payload": {
+    "treeFingerprint": "5840f0a736f5c5a82c2daa794d09b7cc28f89f405f2358698180bb2d302c38ad",
+    "changes": "b0245fb1f8f4ac935ff1f2478794d0ef0509ae77bf050069e30c3da170c66898",
+    "files": [
+      "requirements/changes/20261205T211641Z__codex_approval_phrases.md"
+    ]
+  }
+}

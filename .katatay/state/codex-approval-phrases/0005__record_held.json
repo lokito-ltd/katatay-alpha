@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "seq": 5,
+  "prev": "3fd6a476c5ddded83009c93d761419866a17664e73068d7726f2ca8330a68796",
+  "ts": "2026-12-05T21:16:14.956Z",
+  "event": "record_held",
+  "payload": {
+    "treeFingerprint": "5840f0a736f5c5a82c2daa794d09b7cc28f89f405f2358698180bb2d302c38ad",
+    "note": null,
+    "gaps": {
+      "uncoveredLines": 1,
+      "uncaughtMutants": 7
+    },
+    "changeReportSnapshot": ".katatay/local/codex-approval-phrases/change-report/20261205T211614.953Z_V60ulk1jt8glrQPDt8ZKG8g0EUZR-xwHN5Z6kpulhEg.json"
+  }
+}

@@ -14,6 +14,9 @@ The Codex hooks gate `apply_patch` and Bash, read the plan approval from the ope
 - [AC0070.6] An approval with no plan in the thread records nothing and tells the operator.
 - [AC0070.7] The hooks find the repository from a subfolder.
 - [AC0070.8] The Stop hook prints an empty object when it has nothing to say.
+- [AC0070.9] Please implement the plan saves the latest plan to a new file in the plans folder.
+- [AC0070.10] Implement plan or approve plan with only polite words and articles around them saves the latest plan.
+- [AC0070.11] A prompt that mentions implementing or approving the plan but is not an approval records nothing and tells the operator how to approve.
 
 ## Why
 

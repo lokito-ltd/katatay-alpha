@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "seq": 2,
+  "prev": "5555fa7aca9b3e974dfeb1f93329bb40e7c039f9a87278e331f51e1ed1805f7d",
+  "ts": "2026-12-05T21:03:22.821Z",
+  "event": "triaged",
+  "payload": {
+    "treeFingerprint": "09da134701bf5c7ad41f46e58c9c7a390a0a35a7a753029446ea3cfa3f558165",
+    "implementationFingerprint": "fe269c94f6f44f1ae1116319d64a464269f479068d20e31de7c934d6c1c82fec",
+    "level": "LOW",
+    "reasons": [],
+    "evidence": [
+      {
+        "role": "raw",
+        "title": "JUnit: reports/junit/fast.xml",
+        "snapshot": ".katatay/local/codex-approval-phrases/junit/20261205T210322.340Z_9owMAw354YLgrUNpusrJ0rbOk0A64WhgMTqyuIMjM8E.xml"
+      },
+      {
+        "role": "raw",
+        "title": "JUnit: reports/junit/slow.xml",
+        "snapshot": ".katatay/local/codex-approval-phrases/junit/20261205T210322.343Z_zyoeXp8rDGVr9FZqlHOGzsV50KOQYjiWfhfIHCeTrCg.xml"
+      },
+      {
+        "role": "analysis",
+        "title": "Triage analysis",
+        "snapshot": ".katatay/local/codex-approval-phrases/triage/20261205T210322.818Z_5UeoVsn_2ZSnAjEVweSWvcsKHcs31MOWTzrOuqBP6MU.json"
+      }
+    ],
+    "testCount": 4751,
+    "predicted": {
+      "failed": 2,
+      "total": 2
+    },
+    "surprise": {
+      "failed": 0,
+      "total": 4792
+    },
+    "overPredicted": {
+      "count": 0,
+      "total": 2
+    },
+    "notRun": {
+      "predicted": 0,
+      "unpredicted": 0
+    },
+    "implemented": true
+  }
+}

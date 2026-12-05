@@ -1,0 +1,235 @@
+{
+  "version": 1,
+  "seq": 3,
+  "prev": "2c2644727bafeea6b00c1f26ed5a46fde2cd04e09631c8119ac6bd7f7f69ec05",
+  "ts": "2026-12-05T21:14:24.757Z",
+  "event": "verified",
+  "payload": {
+    "treeFingerprint": "5840f0a736f5c5a82c2daa794d09b7cc28f89f405f2358698180bb2d302c38ad",
+    "baseline": "1a890288ed581c160f1fcd5cb9a4837932cc9e37",
+    "rulebookFingerprint": "8038845ed05833911d41f907135e56037ae68d20b8f7b5aa12ddeeb2da20e9cc",
+    "results": [
+      {
+        "name": "req:lint",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "req:guard",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "state:verify",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "compile",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "tests",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "JUnit: reports/junit/fast.xml",
+            "snapshot": ".katatay/local/codex-approval-phrases/junit/20261205T211405.592Z_FnAd-hiVf3xHgbPdtLFwsQIoLrMS2WM7-jBBn2niUx4.xml"
+          },
+          {
+            "role": "raw",
+            "title": "JUnit: reports/junit/slow.xml",
+            "snapshot": ".katatay/local/codex-approval-phrases/junit/20261205T211405.595Z_P0oVnUah0b6hOVHp4Y9oODSzrxaqHyBSxGtCVyGu6ss.xml"
+          },
+          {
+            "role": "analysis",
+            "title": "Parsed test run and execution metadata",
+            "snapshot": ".katatay/local/codex-approval-phrases/junit/analysis/20261205T211405.752Z_e164vyx5IsJS1oDi2Xl7y5gS4EtWhK6MY4wVLnyTvMQ.json"
+          }
+        ],
+        "summary": {
+          "total": 4803,
+          "passed": 4803,
+          "failed": 0,
+          "skipped": 0,
+          "inverted": 0,
+          "omittedFiles": 0
+        }
+      },
+      {
+        "name": "req:trace",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "coverage",
+        "status": "ok",
+        "reason": "every folder is at or above its minimum",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "Raw LCOV coverage",
+            "snapshot": ".katatay/local/codex-approval-phrases/coverage/20261205T211406.190Z_HRZOhRoWTsmQBgAIPHaxcSvjs8c4UHeE0dQa4sdsAek.lcov"
+          },
+          {
+            "role": "analysis",
+            "title": "Coverage thresholds and changed lines",
+            "snapshot": ".katatay/local/codex-approval-phrases/coverage/20261205T211406.191Z_Zh08bBhj-PZOsiTKZGB0jUo2y6b7BCWcDft4X_mI9Pk.json"
+          }
+        ],
+        "summary": {
+          "folders": [
+            {
+              "folder": "src/",
+              "lines": {
+                "percent": 100,
+                "target": 100
+              },
+              "branches": {
+                "percent": 100,
+                "target": 100
+              }
+            },
+            {
+              "folder": "src/adapters/",
+              "lines": {
+                "percent": 94,
+                "target": 93.5
+              },
+              "branches": {
+                "percent": 93.4,
+                "target": 92.5
+              }
+            },
+            {
+              "folder": "src/evidence/",
+              "lines": {
+                "percent": 97.5,
+                "target": 96
+              },
+              "branches": {
+                "percent": 95.8,
+                "target": 93.5
+              }
+            },
+            {
+              "folder": "src/requirements/",
+              "lines": {
+                "percent": 96.4,
+                "target": 96
+              },
+              "branches": {
+                "percent": 91.6,
+                "target": 90.5
+              }
+            },
+            {
+              "folder": "src/workflow/",
+              "lines": {
+                "percent": 96.5,
+                "target": 89.5
+              },
+              "branches": {
+                "percent": 95,
+                "target": 87.5
+              }
+            },
+            {
+              "folder": "src/agents/",
+              "lines": {
+                "percent": 75,
+                "target": 71
+              },
+              "branches": {
+                "percent": 78,
+                "target": 75
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "mutation",
+        "status": "partial",
+        "reason": "Mutation measurement is incomplete: 80 mutants, 44 caught, 1 survived",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "Raw mutation results",
+            "snapshot": ".katatay/local/codex-approval-phrases/mutation/raw/20261205T211420.884Z_W6BPWQn6afUO98o8_eHCg-7yy6Duf_XiRUEaFWJO9W0.json"
+          },
+          {
+            "role": "analysis",
+            "title": "Mutation findings and limitations",
+            "snapshot": ".katatay/local/codex-approval-phrases/mutation/findings/20261205T211420.885Z_9SQbGKzF8FWUa371fcQ0UwwZqu_OVzCmeFfWJuIU-LM.json"
+          }
+        ],
+        "summary": {
+          "totalMutants": 80,
+          "killed": 44,
+          "survived": 1,
+          "unproved": 6,
+          "ignored": 29,
+          "errored": 0
+        }
+      },
+      {
+        "name": "boundaries",
+        "status": "ok",
+        "reason": "clean",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "boundaries output",
+            "snapshot": ".katatay/local/codex-approval-phrases/checks/raw/20261205T211423.344Z_r0lyqUTv3SO1JeYDTEpDZKRzZH3w8OgrCfWWZCqPra8.txt"
+          }
+        ],
+        "summary": {
+          "outcome": "clean",
+          "exitCode": 0
+        }
+      },
+      {
+        "name": "secrets",
+        "status": "ok",
+        "reason": "clean",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "secrets output",
+            "snapshot": ".katatay/local/codex-approval-phrases/checks/raw/20261205T211424.451Z_NGVuHUPAXYlK7pPinNKoX4ya21gN836BtlacI7tmPNQ.txt"
+          }
+        ],
+        "summary": {
+          "outcome": "clean",
+          "exitCode": 0
+        }
+      }
+    ],
+    "testFingerprint": "3203aec5b4be7946acb7f71f5a58ca292873ab816ba32994ee80aeb374272cc3",
+    "implementationFingerprint": "fe269c94f6f44f1ae1116319d64a464269f479068d20e31de7c934d6c1c82fec"
+  }
+}

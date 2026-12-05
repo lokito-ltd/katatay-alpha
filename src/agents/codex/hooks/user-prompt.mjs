@@ -8,14 +8,14 @@
  *
  * Codex has no approval hook, so this is where an approval arrives: as the
  * prompt "Yes, implement this plan" or "Yes, clear context and implement"
- * sends. `approval.mjs` says how each is recognised and where its plan is.
+ * sends, or one worded a little differently. `approval.mjs` says how each is recognised and where its plan is.
  */
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { input, enterRepository, joined, leave } from './io.mjs';
 import { expectFields } from './drift.mjs';
 import { ask } from './referee.mjs';
 import { VERSION, bypassWarning, forPlanApproved, forPrompt, promptOutput } from './translate.mjs';
-import { approvalKind, planFromPrompt, recordApproval } from '../approval.mjs';
+import { approvalKind, nearMissNotice, planFromPrompt, recordApproval } from '../approval.mjs';
 
 let hook;
 try {
@@ -44,8 +44,12 @@ const approval = kind === null ? null : recordApproval({ kind, prompt, transcrip
   answer: forPlanApproved,
 });
 
+// A prompt that reads like an approval and is not one is said out loud, so a
+// missed approval is never silent.
+const notice = kind === null ? nearMissNotice(prompt) : null;
+
 const state = forPrompt(ask('prompt', { version: VERSION, prompt }));
 await leave(promptOutput({
-  context: joined(approval?.context, state.context),
-  operator: joined(bypassWarning(hook?.permission_mode), approval?.operator, state.operator),
+  context: joined(approval?.context, notice, state.context),
+  operator: joined(bypassWarning(hook?.permission_mode), approval?.operator, notice, state.operator),
 }));

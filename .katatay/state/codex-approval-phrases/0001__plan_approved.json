@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "seq": 1,
+  "prev": null,
+  "ts": "2026-12-05T20:53:27.114Z",
+  "event": "plan_approved",
+  "payload": {
+    "proposal": "14a957c23712b884b1987e32b4cc9e372c8c99c98c71a5a2d3723c69da5a3b14",
+    "testOnly": false,
+    "requirementChanges": [
+      {
+        "id": "AC0070",
+        "status": "active",
+        "statement": "The Codex hooks gate `apply_patch` and Bash, read the plan approval from the operator's prompt, and answer Stop in the JSON Codex needs.",
+        "scenarios": [
+          "[AC0070.1] A patch is read as every file it adds, updates or deletes, and a move counts as a delete of the old path.",
+          "[AC0070.2] A patch that names no file is denied.",
+          "[AC0070.3] A patch that moves a requirement away is denied in every phase.",
+          "[AC0070.4] Yes, implement this plan saves the latest plan to a new file in the plans folder, and the change goes on to be recorded.",
+          "[AC0070.5] Yes, clear context and implement is approved from the plan carried in the prompt.",
+          "[AC0070.6] An approval with no plan in the thread records nothing and tells the operator.",
+          "[AC0070.7] The hooks find the repository from a subfolder.",
+          "[AC0070.8] The Stop hook prints an empty object when it has nothing to say.",
+          "[AC0070.9] Please implement the plan saves the latest plan to a new file in the plans folder.",
+          "[AC0070.10] Implement plan or approve plan with only polite words and articles around them saves the latest plan.",
+          "[AC0070.11] A prompt that mentions implementing or approving the plan but is not an approval records nothing and tells the operator how to approve."
+        ]
+      }
+    ],
+    "planSnapshot": ".katatay/local/codex-approval-phrases/plans/20261205T205327.106Z_FKlXwjcSuISxmH4ytMyeNyyMmcmMcaWi03I8adpaOxQ.md",
+    "baseline": "1a890288ed581c160f1fcd5cb9a4837932cc9e37"
+  },
+  "branch": "codex-approval-phrases"
+}

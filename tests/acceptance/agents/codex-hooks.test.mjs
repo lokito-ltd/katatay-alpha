@@ -5,7 +5,7 @@ import {
   completePlan, givenAChangeFile, givenAFolder, givenAWorkingBranch, givenFileContents, planFile, whenDirectoryIsListed,
   whenEventsAreRead, whenFileIsRead, whenTriageRuns,
 } from '../support/project.mjs';
-import { thenContains, thenValueIs, thenValuesEqual } from '../support/assertions.mjs';
+import { thenContains, thenOmits, thenValueIs, thenValuesEqual } from '../support/assertions.mjs';
 import { changeFile } from '../support/history.mjs';
 import { codexPatch, codexPayload, givenACodexTranscript, whenAgentRuns } from '../support/agents.mjs';
 
@@ -140,4 +140,47 @@ it('The Stop hook prints an empty object when it has nothing to say. [AC0070.8]'
 
   thenItExits(run, 0);
   thenValueIs(run.stdout.trim(), '{}');
+});
+
+it('Please implement the plan saves the latest plan to a new file in the plans folder. [AC0070.9]', () => {
+  const folder = givenAWorkingBranch();
+  const plansBefore = whenDirectoryIsListed(join(folder.cwd, 'plans'));
+  givenACodexTranscript(folder, ['## Why\n\nAn older draft.\n', completePlan]);
+
+  const run = whenOperatorTypes(folder, 'Please implement the plan.');
+
+  thenContains(thenAgentGets(run).systemMessage, 'Plan approval recorded.');
+  const added = whenDirectoryIsListed(join(folder.cwd, 'plans')).filter(name => !plansBefore.includes(name));
+  thenValueIs(added.length, 1);
+  thenValueIs(whenFileIsRead(folder, 'plans/' + added[0]), completePlan);
+  thenValuesEqual(whenEventsAreRead(folder).map(event => event.event), ['plan_approved']);
+});
+
+it('Implement plan or approve plan with only polite words and articles around them saves the latest plan. [AC0070.10]', () => {
+  for (const prompt of ['Go ahead and implement this plan, thanks!', 'OK, please approve the plan']) {
+    const folder = givenAWorkingBranch();
+    givenACodexTranscript(folder, ['## Why\n\nAn older draft.\n', completePlan]);
+
+    const run = whenOperatorTypes(folder, prompt);
+
+    thenContains(thenAgentGets(run).systemMessage, 'Plan approval recorded.', prompt);
+    const [approval] = whenEventsAreRead(folder);
+    thenValueIs(approval.event, 'plan_approved', prompt);
+    thenValueIs(whenFileIsRead(folder, approval.payload.planSnapshot), completePlan, prompt);
+  }
+});
+
+it('A prompt that mentions implementing or approving the plan but is not an approval records nothing and tells the operator how to approve. [AC0070.11]', () => {
+  for (const prompt of ["Don't implement the plan yet.", 'Please implement the plan and commit.']) {
+    const folder = givenAWorkingBranch();
+    givenACodexTranscript(folder, [completePlan]);
+
+    const run = whenOperatorTypes(folder, prompt);
+
+    const reply = thenAgentGets(run);
+    thenContains(reply.systemMessage, 'This prompt was not read as a plan approval, so nothing was recorded. '
+      + 'To approve the latest plan, send `Implement the plan.` on its own.', prompt);
+    thenOmits(reply.systemMessage, 'Plan approval recorded.', prompt);
+    thenValuesEqual(whenEventsAreRead(folder), [], prompt);
+  }
 });

@@ -40,7 +40,7 @@ describe('same-thread approval phrases', () => {
   });
 
   it('preserves internal spaces and punctuation and Unicode letters and digits', () => {
-    for (const text of ['`*!`', '', 'Go  ahead', 'Go-ahead', 'Yes implement this plan', 'éYes', 'Yes٢', 'Yes\nplease']) {
+    for (const text of ['`*!`', '', 'Go  ahead', 'Go-ahead', 'éYes', 'Yes٢', 'Yes\nplease']) {
       expect(approvalKind(text), text).toBeNull();
     }
   });
@@ -54,6 +54,28 @@ describe('same-thread approval phrases', () => {
     }
     const w = world(conversation + '\n' + item(undefined, 'AgentMessage', 'Discussion.'));
     expect(recordApproval({ ...approval(), turnId: undefined }, w)).toEqual({ recorded: true });
+    expect(w.write).toHaveBeenCalledWith(expect.any(String), 'New plan.\n');
+  });
+});
+
+describe('the fallback when no phrase matches', () => {
+  it('approves implement plan or approve plan with only polite words and articles around them', () => {
+    for (const text of ['Go ahead and implement this plan, thanks!', 'OK, please approve the plan', 'Yes implement this plan',
+      'Sure — kindly implement our plan now.', 'Thank you, approve that plan']) {
+      expect(approvalKind(text), text).toBe('same-thread');
+    }
+  });
+
+  it('approves nothing when any other word is left, or nothing is', () => {
+    for (const text of ["Don't implement the plan", 'Implement the plan and commit', 'Can you implement the plan?', 'Yes please',
+      'Implement plans', 'Plan implement', 'Implement the plan, not yet', 'Approved plan', 'the plan']) {
+      expect(approvalKind(text), text).toBeNull();
+    }
+  });
+
+  it('saves the latest plan for a fallback approval', () => {
+    const w = world();
+    expect(recordApproval({ ...approval(), prompt: 'Go ahead and implement this plan, thanks!' }, w)).toEqual({ recorded: true });
     expect(w.write).toHaveBeenCalledWith(expect.any(String), 'New plan.\n');
   });
 });

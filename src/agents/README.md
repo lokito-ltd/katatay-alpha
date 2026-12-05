@@ -774,7 +774,12 @@ What the capture settled, and where it differed from what was expected:
   agent produced the plan below…"), a blank line, and the plan. Codex
   documents the transcript's format as not stable, so the adapter reads only
   the `Plan` item, and says so when a transcript shows a `<proposed_plan>`
-  block with no `Plan` item.
+  block with no `Plan` item. Later, a Codex button was seen sending
+  `Please implement the plan.`, not captured yet. So beyond the exact
+  phrases, a prompt approves when only "implement plan" or "approve plan" is
+  left once polite words and articles are dropped. A prompt that mentions
+  implementing or approving the plan and is not an approval records nothing,
+  and the operator is told how to approve.
 - **`permission_mode` stays `default` in Plan mode**, though the docs list
   `plan`. Nothing in a payload says Plan mode is on.
 - **`bypassPermissions` means approvals are off**, not the sandbox: `codex

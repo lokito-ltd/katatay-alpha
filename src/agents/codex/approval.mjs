@@ -17,6 +17,17 @@
  * theirs. An operator who types `Implement the plan.` by hand is approving
  * too, which is fine.
  *
+ * Later, a Codex approval button was seen sending `Please implement the
+ * plan.` instead. The operator reported it on 2026-12-05. It is not captured
+ * under `tests/fixtures/codex/` yet. Button texts drift, so beyond the exact
+ * phrases a prompt approves when, once polite words and articles are dropped,
+ * only "implement plan" or "approve plan" is left. Any other word left, such
+ * as "don't", "commit" or "can", means it approves nothing: a list of words to
+ * ignore cannot leak a refusal or a condition through, where a list of
+ * negations to block would. A prompt that talks about implementing or
+ * approving the plan but is not an approval gets a notice, so a missed
+ * approval is never silent.
+ *
  * Plain functions, so tests run them in process where coverage sees them.
  */
 import { HARNESS_SCHEMA_VERSION } from '../../schema-version.mjs';
@@ -38,11 +49,27 @@ export const CLEAR_CONTEXT_PREAMBLE = "A previous agent produced the plan below 
   + 'and carry the work through implementation and verification.';
 
 /**
+ * Words the fallback drops before it looks for "implement plan" or "approve
+ * plan": polite words, and articles and determiners. None of them refuses or
+ * adds a condition, so dropping them cannot turn a refusal into an approval.
+ */
+const FILLER = new Set([
+  'please', 'pls', 'kindly', 'ok', 'okay', 'sure', 'yes', 'yeah', 'yep', 'alright', 'thanks', 'thank', 'you', 'now', 'go', 'ahead', 'and',
+  'the', 'this', 'that', 'a', 'an', 'our', 'my', 'your',
+]);
+
+/** A prompt's words, lowercased. Anything but a letter or a digit separates them. */
+const words = (prompt) => prompt.toLowerCase().split(/[^\p{L}\p{Nd}]+/u).filter((word) => word !== '');
+
+/**
  * Which approval a prompt is: `'same-thread'`, `'clear-context'`, `'embedded-plan'`, or null
  * when it approves nothing.
  *
- * Each phrase must be the whole prompt after removing surrounding punctuation
- * and whitespace. Internal punctuation and spacing remain significant.
+ * First, each phrase must be the whole prompt after removing surrounding
+ * punctuation and whitespace; internal punctuation and spacing remain
+ * significant. Only when no phrase matches, the prompt also approves when its
+ * words, once `FILLER` is dropped, are exactly "implement plan" or "approve
+ * plan".
  *
  * @param {string} prompt
  */
@@ -50,9 +77,29 @@ export function approvalKind(prompt) {
   if (prompt.startsWith(EMBEDDED_PLAN_PREFIX)) return 'embedded-plan';
   if (prompt.startsWith(CLEAR_CONTEXT_PREAMBLE)) return 'clear-context';
   const normalized = prompt.replace(/^[^\p{L}\p{Nd}]+|[^\p{L}\p{Nd}]+$/gu, '').toLowerCase();
-  if (['implement the plan', 'implement this plan', 'approve the plan', 'approve this plan',
+  if (['implement the plan', 'implement this plan', 'please implement the plan', 'please implement this plan',
+    'approve the plan', 'approve this plan',
     'yes, implement this plan', 'yes', 'approved', 'go ahead', 'proceed'].includes(normalized)) return 'same-thread';
+  const left = words(prompt).filter((word) => !FILLER.has(word)).join(' ');
+  if (left === 'implement plan' || left === 'approve plan') return 'same-thread';
   return null;
+}
+
+/** What the operator and the agent are told when a prompt looks like an approval and is not one. */
+export const NEAR_MISS_NOTICE = 'This prompt was not read as a plan approval, so nothing was recorded. '
+  + 'To approve the latest plan, send `Implement the plan.` on its own.';
+
+/**
+ * The notice for a prompt that talks about implementing or approving the plan
+ * but approves nothing, or null. Without it, an approval worded a little
+ * differently would record nothing and say nothing.
+ *
+ * @param {string} prompt
+ */
+export function nearMissNotice(prompt) {
+  if (approvalKind(prompt) !== null) return null;
+  const found = new Set(words(prompt));
+  return found.has('plan') && ['implement', 'approve', 'approved'].some((word) => found.has(word)) ? NEAR_MISS_NOTICE : null;
 }
 
 /** A plan as it is written to its file: no blank lines around it, one newline at the end. */

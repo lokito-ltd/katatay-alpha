@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "seq": 13,
+  "prev": "d013aa2302004c204351dff18af3c84523ae76541a388c410638e7c64a41b14b",
+  "ts": "2026-12-08T16:56:03.215Z",
+  "event": "checks_analysis",
+  "payload": {
+    "verification": 12,
+    "summary": "Every check passed on the tree with the new tests. The recorded mutation result is still the empty run from verification 10, which reached its time limit before testing any mutant, so this pass has no mutation evidence of its own. The operator's manual `workflow mutate` on the earlier tree found 38 survivors and 9 unreached mutants; 19 new unit tests now target them, but no mutation run has measured those tests yet. I recommend another `workflow mutate` if the operator wants that confirmed before record. Review .claude/rules/workflow.md: its one new line is the generated Timeouts rule.",
+    "analysisSnapshot": ".katatay/local/mutation-timeouts/checks-analysis/20261208T165603.211Z_qsA4H5S0MR1fEPUfbNz10b8q-RZRJPpPyjErwnEX2TA.txt"
+  }
+}

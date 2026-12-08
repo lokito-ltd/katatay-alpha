@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "seq": 6,
+  "prev": "519bff677e4d508f2b9c34ac437b2830807b361b5044bb7c4a5d4ecf20d0c09e",
+  "ts": "2026-12-08T14:54:19.422Z",
+  "event": "triaged",
+  "payload": {
+    "treeFingerprint": "ee439a2e7b69bd1aceac794f29fbbd32145f27f889d9c0d801fb5efad7575190",
+    "implementationFingerprint": "9e0d491a66276c3902406f7677f622a1ea80c99ec311e9eb7aba167152717725",
+    "level": "LOW",
+    "reasons": [],
+    "evidence": [
+      {
+        "role": "raw",
+        "title": "JUnit: reports/junit/fast.xml",
+        "snapshot": ".katatay/local/mutation-timeouts/junit/20261208T145418.991Z_LrUQOGa7cCJk8UoBMnItH7nMAqmg2lWlNn-iVki79go.xml"
+      },
+      {
+        "role": "raw",
+        "title": "JUnit: reports/junit/slow.xml",
+        "snapshot": ".katatay/local/mutation-timeouts/junit/20261208T145418.994Z_iFcLoSw20U3cQOWFiAwj5DqomNizltPbryUiO7mTUlg.xml"
+      },
+      {
+        "role": "analysis",
+        "title": "Triage analysis",
+        "snapshot": ".katatay/local/mutation-timeouts/triage/20261208T145419.420Z_ZkvMAsGB7dA_yHzOS7DxAy_R9fEpBpOjW8jM3vm_vg8.json"
+      }
+    ],
+    "testCount": 4760,
+    "predicted": {
+      "failed": 6,
+      "total": 6
+    },
+    "surprise": {
+      "failed": 0,
+      "total": 4797
+    },
+    "overPredicted": {
+      "count": 0,
+      "total": 6
+    },
+    "notRun": {
+      "predicted": 0,
+      "unpredicted": 0
+    },
+    "implemented": true
+  }
+}

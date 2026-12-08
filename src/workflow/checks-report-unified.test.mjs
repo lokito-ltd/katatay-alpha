@@ -267,3 +267,31 @@ it('keeps recorded order instead of relocating tests around req:trace', () => {
   expect(order([clean('compile'), tests, clean('req:trace'), clean('lint')])).toEqual(['compile', 'tests', 'req:trace', 'lint']);
   expect(order([clean('req:trace'), clean('lint'), tests])).toEqual(['req:trace', 'lint', 'tests']);
 });
+
+/** The mutation part of the checks report for one run of these mutants. */
+function mutationPart(mutants, { partial = false, outcome = 'clean' } = {}) {
+  add('plan_approved', approval());
+  const report = { ...standardReport(mutants), ...(partial ? { partial: true } : {}) };
+  const status = ['clean', 'survived', 'nothing'].indexOf(outcome);
+  const snapshots = writeMutationSnapshot(branch, { raw: JSON.stringify(report), status, outcome, findings: findingsOf(report), report: 'Mutation results.' }, root);
+  const collector = verificationResults(branch, configured(), [], root);
+  expect(collector.record({ name: 'mutation', outcome: outcome === 'clean' ? 'clean' : 'findings', code: status, onFailure: 'report',
+    reason: 'Mutation results.', text: 'Mutation results.', snapshots })).toBe(true);
+  return reportOf(collector.results, { live, branch, root, ...verificationInputs, before: live.length + 1 }).mutation;
+}
+const onLine = (status, id, line) => mutant(status, { id, location: { start: { line, column: 1 }, end: { line, column: 2 } } });
+
+it('reports a finished run as complete with no reason, and groups its timeouts by line', () => {
+  const part = mutationPart([onLine('Killed', '1', 1), onLine('Timeout', '2', 2), onLine('Timeout', '3', 2)]);
+  expect(part).toEqual({ status: 'complete', survivors: [], timeouts: [{ file: 'modules/a.ts', line: 2, ids: ['2', '3'] }] });
+  expect(analysisRequest(3, { coverage: { status: 'complete', uncovered: [] }, mutation: part, checks: [] })).toContain('Timeouts modules/a.ts:2');
+});
+
+it('tells a run that reached its time limit apart from a finished run with unproved mutants', () => {
+  const limited = mutationPart([onLine('Killed', '1', 1), onLine('Pending', '2', 1)], { partial: true, outcome: 'nothing' });
+  expect(limited).toMatchObject({ status: 'time limit reached', reason: 'Mutation results.' });
+  expect(limited).not.toHaveProperty('timeouts');
+  live = [];
+  const unproved = mutationPart([onLine('Killed', '1', 1), onLine('NoCoverage', '2', 1)], { outcome: 'nothing' });
+  expect(unproved).toMatchObject({ status: 'partial', reason: 'Mutation results.' });
+});

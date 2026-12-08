@@ -11,6 +11,12 @@ export function mutationIncomplete(outcome, findings) {
     || counts.statuses.NoCoverage || counts.statuses.RuntimeError || counts.statuses.CompileError);
 }
 
+/** Caught mutants are split into killed and timed out when any timed out, so
+ * the parts add up to the caught count. */
+export function caughtText({ caught, statuses }) {
+  return statuses.Timeout ? `${caught} caught (${statuses.Killed} killed, ${statuses.Timeout} timed out)` : `${caught} caught`;
+}
+
 export function mutationReason(outcome, { counts }) {
-  return `${outcome === 'nothing' ? 'inconclusive: ' : ''}${counts.total} mutant${counts.total === 1 ? '' : 's'}, ${counts.caught} caught, ${counts.survived} survived`;
+  return `${outcome === 'nothing' ? 'inconclusive: ' : ''}${counts.total} mutant${counts.total === 1 ? '' : 's'}, ${caughtText(counts)}, ${counts.survived} survived`;
 }

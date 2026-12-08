@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "seq": 5,
+  "prev": "80e3707d7d48ddceb8b7de41c3c0ac50c1d8a9bbcc1f97f13b21e353a30104ff",
+  "ts": "2026-12-08T14:44:26.395Z",
+  "event": "plan_approved",
+  "payload": {
+    "proposal": "19c66a87891fd577030686ec9857a95418ab077c23a53673acd14e7942ef72c3",
+    "testOnly": false,
+    "requirementChanges": [
+      {
+        "id": "AC0077",
+        "status": "active",
+        "statement": "Timed-out mutants are counted apart from killed ones from the mutation report to the record summary, and the checks analysis must explain each line where mutants timed out.",
+        "scenarios": [
+          "[AC0077.1] The verification summary counts killed, timed-out, surviving and unproved mutants apart, and the counts add up to the total.",
+          "[AC0077.2] The verification summary lists each line where mutants timed out, with how many.",
+          "[AC0077.3] A run that reached its time limit is named so in the verification, the analysis request and the record summary, apart from a finished run with unproved mutants.",
+          "[AC0077.4] The analysis request asks for one Timeouts entry for each line where mutants timed out, with that line's variants.",
+          "[AC0077.5] An analysis that leaves out a Timeouts entry, or answers one without a representative variant from that line, the operation, and either evidence and an action or an unknown cause and a reproduction step, is refused.",
+          "[AC0077.6] The analysis summary shown to the operator counts the timeout groups explained and those whose cause is unknown.",
+          "[AC0077.7] The record summary splits caught mutants into killed and timed out.",
+          "[AC0077.8] A reused mutation result keeps its timeouts after a test edit, marked as from the earlier tree, and the analysis still asks for each group.",
+          "[AC0077.9] A verification recorded before timeouts were counted apart still validates and is reused as it was recorded."
+        ]
+      }
+    ],
+    "planSnapshot": ".katatay/local/mutation-timeouts/plans/20261208T144426.391Z_GcZqh4kf1XcDBobsmFepVBirB3wjpTZzrNFOeULvcsM.md",
+    "baseline": "7703dc3076d14a88cfe2a8b6c3909cb083dc9140"
+  }
+}

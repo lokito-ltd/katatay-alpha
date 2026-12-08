@@ -1087,6 +1087,34 @@ no agent notes and no trimmed list, because it records nothing. An identical ret
 summary of the accepted analysis. A conflicting retry prints that summary on
 stdout and identifies the saved event on stderr.
 
+Timed-out mutants have their own entries. A timeout means the mutant made a
+test wait until its deadline instead of failing an assertion. It counts as
+caught, but nothing says why the code never finished, and the usual reason is
+a defect the edit exposed: a request handler that throws or returns before it
+answers. In the HTTP orders benchmark's draft release on 2026-12-08, the
+summaries said "116 killed" for 97 killed and 19 timed-out mutants, the agent
+wrote "19 mutants timed out, counted as caught", and the change was recorded
+without anyone asking why. So the findings list each timed-out mutant
+(`timeouts`, with its edit and the tests that reached it when the report names
+them), the summaries count killed and timed out apart, and the report asks for
+one `Timeouts <file>:<line>` entry per line. One representative variant answers
+a line, because one cause usually explains it; survivors keep one answer per
+variant, because each is its own missing check. The entry names the
+representative and the operation left waiting, then either `Evidence:` and
+`Action:`, or `Cause unknown:` and a `Reproduce:` step that applies that one
+edit in a copy of the repository and runs only the tests that reached it. A
+full mutation rerun is too high a price for one example. The representative
+must be one of that line's variants, so an entry cannot be answered without
+looking at one.
+
+A run cut at its time limit reports the status `time limit reached` here, so
+its Limit heading is `Limit mutation [time limit reached]`, apart from a
+finished run with unproved mutants (`Limit mutation [partial]`). The stored
+result status is `partial` for both; its reason and the record summary name a
+run that reached its time limit. Summaries recorded before timeouts were
+counted apart stored every caught mutant as `killed`, with no `timedOut`. They
+are never rewritten, and they still validate and are reused as recorded.
+
 Unless the analysis is the single clean sentence, it opens with a `Summary:`
 block, which runs to the first entry heading. The summary is for the operator,
 so it may not name `.katatay/` paths: paths are hard to read there, and the

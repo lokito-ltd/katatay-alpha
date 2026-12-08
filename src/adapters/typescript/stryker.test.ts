@@ -114,8 +114,8 @@ const result = (status: string, extra: Partial<StrykerResult> = {}): StrykerResu
 describe('a Stryker result, in the contract\'s words', () => {
   const statusOf = (r: StrykerResult) => toMutant(r, '/repo')?.status;
 
-  it('says caught for a killed mutant, and for one that made a test hang', () => {
-    expect([statusOf(result('Killed')), statusOf(result('Timeout'))]).toEqual(['caught', 'caught']);
+  it('says caught for a killed mutant, and timedOut for one that made a test hang', () => {
+    expect([statusOf(result('Killed')), statusOf(result('Timeout'))]).toEqual(['caught', 'timedOut']);
   });
 
   it('says unreached, broke and survived where Stryker does', () => {
@@ -154,7 +154,7 @@ describe('a Stryker result, in the contract\'s words', () => {
   it('gives each status a word the text knows', () => {
     const mutants = ['Killed', 'Timeout', 'Survived', 'NoCoverage', 'RuntimeError', 'CompileError'].map((s) => toMutant(result(s), '/repo'));
     mutants.push(toMutant(result('Ignored', { statusReason: 'Static mutant' }), '/repo'));
-    expect(mutants.map((m) => m?.status)).toEqual(['caught', 'caught', 'survived', 'unreached', 'broke', 'broke', 'skipped']);
+    expect(mutants.map((m) => m?.status)).toEqual(['caught', 'timedOut', 'survived', 'unreached', 'broke', 'broke', 'skipped']);
   });
 });
 
@@ -600,5 +600,14 @@ describe('why a run failed, in plain words', () => {
 
   it('passes any other failure on as Stryker said it', () => {
     expect(plainReason('Please correct these configuration errors', 'whatever')).toBe('Please correct these configuration errors');
+  });
+});
+
+describe('timed-out mutants in the text', () => {
+  it('names killed and timed-out mutants apart, and counts both as caught for the exit code', () => {
+    const answer = found([mutant('caught'), mutant('timedOut'), mutant('timedOut'), mutant('survived')]);
+    expect(render(answer, null)[0]).toBe('4 mutants: 1 killed, 2 timed out, 1 survived.');
+    expect(summarise(answer.mutants)).toMatchObject({ caught: 3, timedOut: 2 });
+    expect(exitFor(found([mutant('timedOut')]))).toBe(0);
   });
 });

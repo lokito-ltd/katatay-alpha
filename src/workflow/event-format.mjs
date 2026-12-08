@@ -66,12 +66,14 @@ const requirement = (v, at) => {
   if (problem) fail(at, problem);
 };
 const point = fields({ line: positive, column: positive });
+const placed = { file: text, id: string, mutator: string, location: fields({ start: point, end: point }) };
+const placedExtras = { replacement: string, sourceLine: matches(/^[^\r\n]*$/, 'one source line') };
+// `timeouts` is absent from snapshots written before timeouts were listed.
 const findings = fields({
   counts: fields({ total: count, caught: count, survived: count, unproven: count,
     statuses: fields(Object.fromEntries(STATUSES.map(status => [status, count]))) }),
-  survivors: array(fields({ file: text, id: string, mutator: string, location: fields({ start: point, end: point }) },
-    { replacement: string, sourceLine: matches(/^[^\r\n]*$/, 'one source line') })),
-}, { partial: bool });
+  survivors: array(fields(placed, placedExtras)),
+}, { partial: bool, timeouts: array(fields(placed, { ...placedExtras, tests: array(string) })) });
 const treeFingerprint = fingerprint;
 const note = nullable(string);
 // The report shown at record and the declaration drawn from it must agree
@@ -102,14 +104,15 @@ const attempts = {
 const mutationAnalysisFields = checkDocumentFields('mutation', fields({ toolOutcome: oneOf('clean', 'survived', 'nothing'), findings }));
 function currentMutationAnalysis(document, at) {
   mutationAnalysisFields(document, at);
-  const { result, measurement: { toolOutcome, findings: { counts, survivors } } } = document;
+  const { result, measurement: { toolOutcome, findings: { counts, survivors, timeouts } } } = document;
   if (['clean', 'survived', 'nothing'][result.exitCode] !== toolOutcome) fail(at + '.result.exitCode', 'disagrees with the tool outcome');
   if (result.outcome !== (toolOutcome === 'clean' ? 'clean' : 'findings')) fail(at + '.result.outcome', 'disagrees with the tool outcome');
   text(result.text, at + '.result.text');
   const statuses = counts.statuses;
   if (counts.total !== Object.values(statuses).reduce((a, b) => a + b, 0)
     || counts.caught !== statuses.Killed + statuses.Timeout || counts.survived + counts.unproven !== statuses.Survived
-    || counts.survived !== survivors.length) fail(at + '.measurement.findings.counts', 'disagrees with the recorded statuses or survivors');
+    || counts.survived !== survivors.length
+    || (timeouts !== undefined && timeouts.length !== statuses.Timeout)) fail(at + '.measurement.findings.counts', 'disagrees with the recorded statuses or survivors');
   if ((toolOutcome === 'clean' && statuses.Survived !== 0) || (toolOutcome === 'survived' && !counts.survived)) {
     fail(at + '.measurement.toolOutcome', 'disagrees with the findings');
   }

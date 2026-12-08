@@ -39,7 +39,7 @@ export interface Mutant {
   line: number;
   mutator: string;
   replacement: string;
-  status: 'caught' | 'survived' | 'unreached' | 'broke' | 'notRun' | 'skipped';
+  status: 'caught' | 'timedOut' | 'survived' | 'unreached' | 'broke' | 'notRun' | 'skipped';
   reason?: string;
 }
 
@@ -180,8 +180,10 @@ export const STATIC_REASON = 'code that runs when a file loads';
  *   looks, which no behaviour test checks. See `mutate-plugins.mjs`.
  * - A static mutant is `skipped`, because unlike an inline style it is code a
  *   test could have checked.
- * - A timeout is `caught`, as Stryker counts it: the mutant made a test hang,
- *   which a test run notices.
+ * - A timeout is `timedOut`: the mutant made a test wait until its deadline,
+ *   which a test run notices, so it counts as caught. It is named apart
+ *   because no assertion failed: the edit usually left an operation waiting,
+ *   such as a request nobody answered, and someone should say why.
  * - **A survivor no test ran against is `notRun`.** Stryker reports
  *   "Survived" whenever no test failed, including when no test ran. The first
  *   trial run reported 59 of 62 mutants as survived with zero tests run,
@@ -202,8 +204,9 @@ export function toMutant(result: StrykerResult, root: string): Mutant | null {
     case 'Ignored':
       return STATIC.test(result.statusReason ?? '') ? { ...base, status: 'skipped', reason: STATIC_REASON } : null;
     case 'Killed':
-    case 'Timeout':
       return { ...base, status: 'caught' };
+    case 'Timeout':
+      return { ...base, status: 'timedOut' };
     case 'NoCoverage':
       return { ...base, status: 'unreached' };
     case 'CompileError':
@@ -367,7 +370,9 @@ export interface Survivor {
 
 export interface Summary {
   total: number;
+  /** Killed and timed out together, as the exit code counts them. */
   caught: number;
+  timedOut: number;
   survived: Survivor[];
   unreached: number;
   errors: number;
@@ -388,7 +393,7 @@ export interface Summary {
  * list that is mostly false alarms is a list nobody reads.
  */
 export function summarise(mutants: Mutant[]): Summary {
-  const summary: Summary = { total: 0, caught: 0, survived: [], unreached: 0, errors: 0, unproven: 0, skipped: {} };
+  const summary: Summary = { total: 0, caught: 0, timedOut: 0, survived: [], unreached: 0, errors: 0, unproven: 0, skipped: {} };
   for (const mutant of mutants) {
     if (mutant.status === 'skipped') {
       const reason = mutant.reason ?? 'no reason given';
@@ -397,6 +402,10 @@ export function summarise(mutants: Mutant[]): Summary {
     }
     summary.total += 1;
     if (mutant.status === 'caught') summary.caught += 1;
+    else if (mutant.status === 'timedOut') {
+      summary.caught += 1;
+      summary.timedOut += 1;
+    }
     else if (mutant.status === 'unreached') summary.unreached += 1;
     else if (mutant.status === 'broke') summary.errors += 1;
     else if (mutant.status === 'notRun') summary.unproven += 1;
@@ -475,7 +484,10 @@ export function render(answer: Answer, seconds: number | null): string[] {
       'checked, so it shows nothing this time. Run it by hand to see more.',
     ];
   }
-  const parts = [`${summary.caught} caught`, `${summary.survived.length} survived`];
+  const caught = summary.timedOut > 0
+    ? [`${summary.caught - summary.timedOut} killed`, `${summary.timedOut} timed out`]
+    : [`${summary.caught} caught`];
+  const parts = [...caught, `${summary.survived.length} survived`];
   if (summary.unreached > 0) parts.push(`${summary.unreached} reached by no test`);
   if (summary.errors > 0) parts.push(`${summary.errors} broke the code outright`);
   const lines = answer.stopped ? [`Stopped at its ${seconds ?? 0}-second limit, so this covers part of them.`] : [];

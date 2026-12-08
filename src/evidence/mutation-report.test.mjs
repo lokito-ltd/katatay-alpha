@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { findingsOf, readMutationReport, STATUSES } from './mutation-report.mjs';
+import { findingsOf, readMutationReport, STATUSES, timeoutGroups } from './mutation-report.mjs';
 import { mutant, reportOf } from '../../tests/fixtures/workflow/mutation-report.mjs';
 
 describe('standard mutation reports', () => {
@@ -127,5 +127,49 @@ describe('a mutation report on disk', () => {
     expect(() => readMutationReport(clean, 'survived')).toThrow(/contradicts/);
     const unproven = file(JSON.stringify(reportOf([mutant('Survived', { testsCompleted: 0 })])));
     expect(() => readMutationReport(unproven, 'clean')).toThrow(/contradicts/);
+  });
+});
+
+describe('timed-out mutants', () => {
+  it('lists each timed-out mutant in place order, with the tests that reached it, and groups them by line', () => {
+    const timedOut = (id, line, extra = {}) => mutant('Timeout', { id, location: { start: { line, column: 1 }, end: { line, column: 2 } }, ...extra });
+    const report = reportOf([timedOut('9', 2), timedOut('3', 1, { coveredBy: ['t1', 't2', 'gone'] }), timedOut('4', 1), mutant('Killed', { id: '5' })]);
+    report.files['modules/a.ts'].source = 'a === b\nc === d\n';
+    report.testFiles = { 'a.test.ts': { tests: [{ id: 't1', name: 'answers the request' }, { id: 't2', name: 'refuses a bad body' }] } };
+    const findings = findingsOf(report);
+    expect(findings.counts).toMatchObject({ caught: 4, statuses: { Killed: 1, Timeout: 3 } });
+    expect(findings.timeouts.map(t => [t.id, t.location.start.line, t.sourceLine])).toEqual([['3', 1, 'a === b'], ['4', 1, 'a === b'], ['9', 2, 'c === d']]);
+    expect(findings.timeouts[0].tests).toEqual(['answers the request', 'refuses a bad body', 'gone']);
+    expect(findings.timeouts[1]).not.toHaveProperty('tests');
+    expect(timeoutGroups(findings.timeouts)).toEqual([{ file: 'modules/a.ts', line: 1, ids: ['3', '4'] }, { file: 'modules/a.ts', line: 2, ids: ['9'] }]);
+  });
+
+  it('adds no timeouts list to a run without timeouts, and groups nothing', () => {
+    expect(findingsOf(reportOf([mutant('Killed'), mutant('Survived', { id: '2' })]))).not.toHaveProperty('timeouts');
+    expect(timeoutGroups()).toEqual([]);
+  });
+
+  it('names only the tests the report names in full, and keeps every other reaching test by its id', () => {
+    const report = reportOf([mutant('Timeout', { coveredBy: ['t1', 't2', 't3', 7] })]);
+    report.testFiles = {
+      'empty.test.ts': {},
+      'odd.test.ts': { tests: [null, { id: 't2', name: 42 }, { id: 't3' }] },
+      'a.test.ts': { tests: [{ id: 't1', name: 'answers the request' }] },
+    };
+    expect(findingsOf(report).timeouts[0].tests).toEqual(['answers the request', 't2', 't3']);
+  });
+
+  it('lists no tests for a timed-out mutant whose reaching tests are not a list', () => {
+    const findings = findingsOf(reportOf([mutant('Timeout', { coveredBy: 't1' })]));
+    expect(findings.timeouts).toHaveLength(1);
+    expect(findings.timeouts[0]).not.toHaveProperty('tests');
+  });
+
+  it('orders timed-out mutants by file, then line, then column, then id', () => {
+    const at = (file, id, line, column) => mutant('Timeout', { file, id, location: { start: { line, column }, end: { line, column: column + 1 } } });
+    const report = reportOf([at('b.ts', '1', 1, 1), at('a.ts', '9', 2, 1), at('a.ts', '8', 1, 5), at('a.ts', '7', 1, 2), at('a.ts', '6', 1, 2)]);
+    report.files['a.ts'].source = 'x\ny\n';
+    report.files['b.ts'].source = 'z\n';
+    expect(findingsOf(report).timeouts.map(t => t.id)).toEqual(['6', '7', '8', '9', '1']);
   });
 });

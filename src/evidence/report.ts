@@ -46,7 +46,8 @@ import { agentWarnings } from '../workflow/agent.mjs';
 import { readBaseline, receiptFor, triageBlock, triageIn } from '../workflow/phase.mjs';
 import { command } from '../workflow/commands.mjs';
 import { survivorReport } from './mutation-display.mjs';
-import { unprovedCount } from './mutation-report.mjs';
+import { timeoutGroups, unprovedCount } from './mutation-report.mjs';
+import { caughtText } from '../workflow/mutation.mjs';
 import { matchesAcceptance } from '../workflow/adapter.mjs';
 import { taggedTests, type TaggedTest } from './tags.js';
 import { sentence, TEST_QUALITY_RESULTS } from '../workflow/result-format.mjs';
@@ -315,11 +316,15 @@ export function mutationRunOf(run: (Pick<MutationRun, 'report' | 'outcome' | 'fi
   return { report: survivorReport(run.report.trim(), run.findings.survivors, root), outcome: run.outcome, findings: run.findings, earlier: run.treeFingerprint !== treeFingerprint };
 }
 
+/** Caught mutants are split into killed and timed out, from the snapshot's
+ * statuses, which runs from before the split hold too. A run cut at its time
+ * limit says so, apart from a finished run with unproved mutants. */
 export function mutationHeadline(m: MutationRun): string {
-  const { caught, survived } = m.findings.counts;
+  const { survived } = m.findings.counts;
   const unproved = unprovedCount(m.findings.counts);
   const qualification = m.outcome === 'clean' ? " (by the tool's account)" : m.outcome === 'nothing' ? ' (inconclusive run)' : '';
-  return `mutants: ${caught} caught, ${survived} survived${unproved > 0 ? `, ${unproved} unproved` : ''}${qualification}${m.earlier ? ' (earlier tree)' : ''}`;
+  const limit = m.findings.partial ? ' (time limit reached)' : '';
+  return `mutants: ${caughtText(m.findings.counts)}, ${survived} survived${unproved > 0 ? `, ${unproved} unproved` : ''}${qualification}${limit}${m.earlier ? ' (earlier tree)' : ''}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -450,6 +455,11 @@ export function renderReport(d: ReportData): string[] {
     const counts = d.mutation.findings.counts;
     if (unprovedCount(counts) > 0) {
       quality.push(`  Unproved mutants: ${counts.statuses.NoCoverage} reached by no test, ${counts.statuses.Pending} pending, ${counts.unproven} with no completed tests.`);
+    }
+    const groups = timeoutGroups(d.mutation.findings.timeouts);
+    if (groups.length > 0) {
+      quality.push(`  Timed out: ${plural(counts.statuses.Timeout ?? 0, 'mutant')} made a test wait for its deadline, on ${plural(groups.length, 'line')}. The checks analysis explains each line.`);
+      for (const { file, line, ids } of groups) quality.push(`  - ${file}:${line}: ${ids.length} (variants ${ids.join(', ')})`);
     }
   }
   if (quality.length > 0) section('Test quality of this change', quality);

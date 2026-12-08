@@ -404,3 +404,40 @@ it('looks up a producer only for a reused result, and only with a live logbook',
   expect(verificationSummary(event('verified', [reused]), context())).toContain(reused.reason);
   expect(producerEvent).not.toHaveBeenCalled();
 });
+
+it('counts timed-out mutants apart from killed ones and lists the lines where they timed out', () => {
+  const timeout = (file, line, id) => ({ file, id, location: { start: { line, column: 1 }, end: { line, column: 2 } }, mutator: 'BlockStatement' });
+  readMutationSnapshot.mockReturnValue({ outcome: 'survived', findings: { survivors: [survivor('a.mjs', 2, 'BooleanLiteral', 'false')],
+    timeouts: [timeout('a.mjs', 4, '7'), timeout('a.mjs', 4, '8'), timeout('b.mjs', 9, '12')] } });
+  const result = { ...mutationOk(1), summary: { totalMutants: 10, killed: 6, timedOut: 3, survived: 1, unproved: 0, ignored: 0, errored: 0 } };
+  expect(verificationSummary(event('verified', [result]), context())).toContain('mutation: FINDINGS\n1 survived · 3 timed out · 6 killed · 10 mutants\n'
+    + 'a.mjs:2 BooleanLiteral → false\nTimed out, by line (3 mutants on 2 lines):\na.mjs:4 ×2\nb.mjs:9 ×1\n\n');
+});
+
+it('reads a run with timeouts and no survivor, and keeps a summary recorded before timeouts were counted apart as it was', () => {
+  readMutationSnapshot.mockReturnValue({ outcome: 'clean', findings: { survivors: [],
+    timeouts: [{ file: 'a.mjs', id: '1', location: { start: { line: 3, column: 1 }, end: { line: 3, column: 2 } }, mutator: 'ConditionalExpression' }] } });
+  const timedOut = { ...mutationOk(0), reason: 'clean', summary: { totalMutants: 2, killed: 1, timedOut: 1, survived: 0, unproved: 0, ignored: 0, errored: 0 } };
+  expect(verificationSummary(event('verified', [timedOut]), context())).toContain('0 survived · 1 timed out · 1 killed · 2 mutants\nTimed out, by line (1 mutant on 1 line):\na.mjs:3 ×1\n');
+  readMutationSnapshot.mockReturnValue({ outcome: 'clean', findings: { survivors: [] } });
+  const legacy = { ...mutationOk(0), reason: 'clean', summary: { totalMutants: 2, killed: 2, survived: 0, unproved: 0, ignored: 0, errored: 0 } };
+  const text = verificationSummary(event('verified', [legacy]), context());
+  expect(text).toContain('Passed:\nmutation: PASSED\n');
+  expect(text).not.toContain('timed out');
+});
+
+it('trims a long list of lines where mutants timed out, and names what it trimmed', () => {
+  const timeouts = Array.from({ length: 6 }, (_, i) => ({ file: 'a.mjs', id: String(i), location: { start: { line: i + 1, column: 1 }, end: { line: i + 1, column: 2 } }, mutator: 'BlockStatement' }));
+  readMutationSnapshot.mockReturnValue({ outcome: 'clean', findings: { survivors: [], timeouts } });
+  const result = { ...mutationOk(0), reason: 'clean', summary: { totalMutants: 6, killed: 0, timedOut: 6, survived: 0, unproved: 0, ignored: 0, errored: 0 } };
+  expect(verificationSummary(event('verified', [result]), context())).toContain('Timed out, by line (6 mutants on 6 lines):\n'
+    + 'a.mjs:1 ×1\na.mjs:2 ×1\na.mjs:3 ×1\na.mjs:4 ×1\na.mjs:5 ×1\n[…] Output trimmed. All 6 lines are in the details file.\n');
+});
+
+it('reads no mutation findings for a complete run with no survivor and no timeout', () => {
+  readMutationSnapshot.mockReset();
+  readMutationSnapshot.mockImplementation(() => { throw new Error('not to be read'); });
+  const clean = { ...mutationOk(0), reason: 'clean', summary: { totalMutants: 2, killed: 2, survived: 0, unproved: 0, ignored: 0, errored: 0 } };
+  expect(verificationSummary(event('verified', [clean]), context())).toContain('Passed:\nmutation: PASSED\n');
+  expect(readMutationSnapshot).not.toHaveBeenCalled();
+});

@@ -223,3 +223,68 @@ it('drops only a final full stop from the reason a lost analysis cannot be read'
   const text = lostAnalysisSummary({ summary: 'S.', seq: 1, link: LINK, evidence: 'e.txt', why: "ENOENT, lstat '/tmp/.katatay/a.txt'." });
   expect(text).toContain("cannot be read from e.txt: ENOENT, lstat '/tmp/.katatay/a.txt'.\n");
 });
+
+const timeoutReport = { coverage: { status: 'complete', uncovered: [] },
+  mutation: { status: 'complete', survivors: [], timeouts: [{ file: 'service.ts', line: 13, ids: ['7', '8'] }, { file: 'service.ts', line: 52, ids: ['12'] }] },
+  checks: [] };
+const explainedGroup = ['Timeouts service.ts:13', 'Representative: Variant 8, the guard becomes false.', 'Operation: POST /orders with an unknown item.',
+  'Evidence: the handler reads stock from undefined and throws before it answers.', 'Action: answer 400 before the lookup; add a test that the reply arrives.'];
+const unknownGroup = ['Timeouts service.ts:52', 'Representative: Variant 12', 'Operation: GET /orders/<id>.',
+  'Cause unknown: the request never finishes; the findings name no test.', 'Reproduce: copy the repository, apply variant 12, run tests/orders.test.ts alone.'];
+const timeoutAnalysis = ['Summary: Answer every request.', ...explainedGroup, ...unknownGroup].join('\n');
+
+it('asks for one Timeouts entry per line with its variants, and only when mutants timed out', () => {
+  const request = analysisRequest(4, timeoutReport);
+  expect(request).toContain('Variants by entry:\nTimeouts service.ts:13: 7, 8\nTimeouts service.ts:52: 12');
+  expect(request).toContain('headings verbatim, each on its own line:\nTimeouts service.ts:13\nTimeouts service.ts:52');
+  expect(request).not.toContain('measured on an earlier tree');
+  expect(analysisRequest(4, { ...timeoutReport, mutation: { ...timeoutReport.mutation, treeFingerprint: 'earlier' } }))
+    .toContain('These timeouts were measured on an earlier tree. A test edited since has not been measured against them: do not call them resolved.');
+  expect(analysisRequest(4, report)).not.toContain('Timeouts');
+});
+
+it('accepts a Timeouts entry explained or with its cause unknown, and counts each kind for the operator', () => {
+  expect(() => validateAnalysis(timeoutReport, timeoutAnalysis)).not.toThrow();
+  expect(analysisSummary({ text: timeoutAnalysis, seq: 4, link: 'l' })).toContain('Timeout groups: 2 (1 explained, 1 cause unknown).');
+});
+
+it('asks for the Timeouts fields, says to read the saved findings first, and lists each entry\'s variants', () => {
+  expect(analysisRequest(4, timeoutReport)).toContain([
+    'A Timeouts entry covers the mutants on one line that made a test wait until its deadline instead of failing an assertion. Counting them as caught does not explain them.',
+    'Under each Timeouts entry give Representative: one Variant <id> from that line, with its edit; Operation: the call or request left waiting; then Evidence: what the findings snapshot, the source and the tests show, and Action: the code or test change and how to confirm it, or why none is warranted. When the cause is unknown, give Cause unknown: what is known, and Reproduce: a specific step that applies that one edit in a copy outside the repository and runs only the tests that reached it.',
+    'Read the findings snapshot first: it lists each timed-out mutant with its edit and the tests that reached it. Do not rerun mutation to investigate one variant.',
+    'Variants by entry:',
+    'Timeouts service.ts:13: 7, 8',
+    'Timeouts service.ts:52: 12',
+  ].join('\n'));
+});
+
+it('counts explained timeout groups for the operator when no cause is unknown', () => {
+  const explainedOnly = { ...timeoutReport, mutation: { ...timeoutReport.mutation, timeouts: timeoutReport.mutation.timeouts.slice(0, 1) } };
+  const text = ['Summary: Answer every request.', ...explainedGroup].join('\n');
+  expect(() => validateAnalysis(explainedOnly, text)).not.toThrow();
+  expect(analysisSummary({ text, seq: 4, link: 'l' })).toContain('Timeout groups: 1 (1 explained, 0 cause unknown).');
+});
+
+it('accepts the fields of a Timeouts entry in any order, and a representative written without a space', () => {
+  const reordered = ['Timeouts service.ts:13', 'Operation: POST /orders with an unknown item.', 'Representative:Variant 7',
+    'Evidence: the handler throws before it answers.', 'Action: answer 400 before the lookup.'];
+  expect(() => validateAnalysis(timeoutReport, ['Summary: Answer every request.', ...reordered, ...unknownGroup].join('\n'))).not.toThrow();
+});
+
+it('names both field sets when a Timeouts entry has neither', () => {
+  expect(() => validateAnalysis(timeoutReport, timeoutAnalysis.replace('Operation: POST /orders with an unknown item.\n', '')))
+    .toThrow(/^Timeouts service\.ts:13 needs Representative, Operation, Evidence, Action, or Representative, Operation, Cause unknown, Reproduce$/);
+});
+
+it.each([
+  [() => 'Summary: 3 mutants timed out, counted as caught.', 'missing Timeouts service.ts:13'],
+  [() => timeoutAnalysis.replace('Variant 8', 'Variant 12'), 'Timeouts service.ts:13: Representative must begin with one of its variants: Variant 7, Variant 8'],
+  [() => timeoutAnalysis.replace('Representative: Variant 12', 'Representative: the first one'), 'Timeouts service.ts:52: Representative must begin'],
+  [() => timeoutAnalysis.replace('Operation: POST /orders with an unknown item.\n', ''), 'Timeouts service.ts:13 needs Representative, Operation, Evidence, Action'],
+  [() => timeoutAnalysis.replace(/\nReproduce:.*$/, ''), 'Timeouts service.ts:52 needs'],
+  [() => timeoutAnalysis.replace('Cause unknown:', 'Evidence:'), 'Timeouts service.ts:52 needs'],
+  [() => timeoutAnalysis + '\nTimeouts service.ts:99\nOperation: x', 'unexpected Timeouts service.ts:99'],
+])('refuses a Timeouts answer that is missing or incomplete (%#)', (text, error) => {
+  expect(() => validateAnalysis(timeoutReport, text())).toThrow(error);
+});

@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "seq": 7,
+  "prev": "721f7e8417423bfc232b3215d4d95690576cc7540f8802cbb2dec8012940aff3",
+  "ts": "2026-12-08T15:10:21.327Z",
+  "event": "verify_failed",
+  "payload": {
+    "treeFingerprint": "82952e61eb40ff646bfdebfb2a0df97a001222e2aa62ecafd767a97a91f5dbd0",
+    "baseline": "7703dc3076d14a88cfe2a8b6c3909cb083dc9140",
+    "rulebookFingerprint": "8038845ed05833911d41f907135e56037ae68d20b8f7b5aa12ddeeb2da20e9cc",
+    "tail": "     95|   });\n     96|\n     97|   it('reruns once-per-plan checks and mutation under new rulebook byte…\n       |   ^\n     98|     change();\n     99|     setChecks({ codeQuality: { scan: { command: counted('scan'), exitC…\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\n\n\n Test Files  1 failed | 115 passed (116)\n      Tests  1 failed | 869 passed (870)\n   Start at  11:01:24\n   Duration  536.82s (tests 100%)\n\ntests — 1 of 4830 failed\n  tests/machine/checking.test.mjs — the checks at the turn end > reruns once-per-plan checks and mutation under new rulebook bytes or a new baseline (Test timed out in 30000ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \"testTimeout\".)\n\nverify: failed at tests.",
+    "results": [
+      {
+        "name": "req:lint",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "req:guard",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "state:verify",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "compile",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "tests",
+        "status": "failed",
+        "reason": "Check failed.",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "JUnit: reports/junit/fast.xml",
+            "snapshot": ".katatay/local/mutation-timeouts/junit/20261208T151021.119Z_sg8pIKeBuWIFLM-7-czSCRPBG8jAaewm_sqUY-PzWFk.xml"
+          },
+          {
+            "role": "raw",
+            "title": "JUnit: reports/junit/slow.xml",
+            "snapshot": ".katatay/local/mutation-timeouts/junit/20261208T151021.123Z_qb1q_UXDtpXOmEia7fY-jSL9fg4TeRC64eKY7_Pcx2I.xml"
+          },
+          {
+            "role": "analysis",
+            "title": "Parsed test run and execution metadata",
+            "snapshot": ".katatay/local/mutation-timeouts/junit/analysis/20261208T151021.302Z_dt3Zzar3P9iQLlrQRTpmFVfvnxhce1bChXGPWH04iFk.json"
+          }
+        ],
+        "summary": {
+          "total": 4830,
+          "passed": 4829,
+          "failed": 1,
+          "skipped": 0,
+          "inverted": 0,
+          "omittedFiles": 0
+        }
+      },
+      {
+        "name": "req:trace",
+        "status": "skipped",
+        "reason": "An earlier step stopped verification.",
+        "evidence": [],
+        "summary": {}
+      },
+      {
+        "name": "coverage",
+        "status": "skipped",
+        "reason": "An earlier step stopped verification.",
+        "evidence": [],
+        "summary": {}
+      },
+      {
+        "name": "mutation",
+        "status": "skipped",
+        "reason": "An earlier step stopped verification.",
+        "evidence": [],
+        "summary": {}
+      },
+      {
+        "name": "boundaries",
+        "status": "skipped",
+        "reason": "An earlier step stopped verification.",
+        "evidence": [],
+        "summary": {}
+      },
+      {
+        "name": "secrets",
+        "status": "skipped",
+        "reason": "An earlier step stopped verification.",
+        "evidence": [],
+        "summary": {}
+      }
+    ]
+  }
+}

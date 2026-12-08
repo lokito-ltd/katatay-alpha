@@ -54,7 +54,10 @@ const percent = check(v => typeof v === 'number' && v >= 0 && v <= 100 && v === 
   'must be a percentage from 0 to 100 with at most one decimal');
 const metric = fields({ percent, target: percent });
 const coverage = fields({ folders: list(fields({ folder: text, lines: metric, branches: metric })) }, diagnostics);
-const mutation = fields({ totalMutants: count, killed: count, survived: count, unproved: count, ignored: count, errored: count }, diagnostics);
+// `timedOut` is absent where no mutant timed out, and in summaries written
+// before timeouts were counted apart, whose `killed` held them.
+const mutation = fields({ totalMutants: count, killed: count, survived: count, unproved: count, ignored: count, errored: count },
+  { timedOut: count, ...diagnostics });
 
 // Detailed measurements are validated in their evidence, before projecting a
 // summary. Removing details from the event must not remove their checks.
@@ -164,7 +167,7 @@ export function validateResult(result, at = 'result') {
     if (new Set(s.folders.map(folder => folder.folder)).size !== s.folders.length) fail(at + '.summary', 'has duplicate folders');
   }
   if (name === 'mutation') {
-    if (s.totalMutants !== s.killed + s.survived + s.unproved + s.ignored + s.errored) fail(at + '.summary', 'has inconsistent mutation counts');
+    if (s.totalMutants !== s.killed + (s.timedOut ?? 0) + s.survived + s.unproved + s.ignored + s.errored) fail(at + '.summary', 'has inconsistent mutation counts');
     if (status === 'ok' && (s.unproved || s.errored)) fail(at + '.status', 'incomplete mutation must be partial');
   }
   if (!TEST_QUALITY_RESULTS.includes(name) && status !== 'failed' && !['clean', 'findings'].includes(s.outcome)) fail(at + '.summary', 'does not describe a completed check');

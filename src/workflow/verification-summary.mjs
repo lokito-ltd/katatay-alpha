@@ -22,6 +22,7 @@
 import { join } from 'node:path';
 import { fileFor } from './chain.mjs';
 import { compactReport, NAMED, row, trimmed, wrap } from './compact-report.mjs';
+import { timeoutGroups } from '../evidence/mutation-report.mjs';
 import { lineRanges } from './coverage.mjs';
 import { readTestAnalysis } from './junit-snapshot.mjs';
 import { readMutationSnapshot } from './mutation-snapshot.mjs';
@@ -116,13 +117,22 @@ function toolSaid(report) {
   return blank < 0 ? [] : lines(all.slice(blank + 1).join('\n')).map((line) => line.trim());
 }
 
+/** The lines where mutants timed out, with how many on each: an edit that
+ * made a test wait for its deadline, which the analysis must explain. */
+function timedOutRows(timeouts = []) {
+  if (!timeouts.length) return [];
+  const groups = timeoutGroups(timeouts);
+  return [`Timed out, by line (${plural(timeouts.length, 'mutant')} on ${plural(groups.length, 'line')}):`,
+    ...trimmed(groups.map(({ file, line, ids }) => `${file}:${line} ×${ids.length}`), 'lines')];
+}
+
 function mutationDetail(result, context) {
   const s = result.summary;
   if (s.totalMutants === undefined) return { counts: result.reason, items: trimmed(lines(s.diagnostics), 'lines') };
-  const counts = [`${s.survived} survived`, `${s.killed} killed`, `${s.totalMutants} mutants`,
+  const counts = [`${s.survived} survived`, ...(s.timedOut ? [`${s.timedOut} timed out`] : []), `${s.killed} killed`, `${s.totalMutants} mutants`,
     ...(s.unproved ? [`${s.unproved} unproved`] : []), ...(s.errored ? [`${s.errored} errored`] : [])].join(' · ');
   const partial = result.status === 'partial';
-  if (!s.survived && !partial) return { counts, items: [] };
+  if (!s.survived && !partial && !s.timedOut) return { counts, items: [] };
   let run;
   try {
     run = readMutationSnapshot(context.branch, mutationReferences(result), context.root);
@@ -133,7 +143,7 @@ function mutationDetail(result, context) {
     const at = `${survivor.file}:${survivor.location.start.line} ${survivor.mutator}`;
     return survivor.replacement === undefined ? at : `${at} → ${replacement(survivor.replacement, at)}`;
   });
-  const survivors = trimmed(rows, 'survivors');
+  const survivors = [...trimmed(rows, 'survivors'), ...timedOutRows(run.findings.timeouts)];
   // A partial run says why after its counts. The result's own reason only
   // repeats the counts. Unproved and errored mutants are in the counts line.
   if (partial && run.outcome === 'nothing') {
@@ -188,7 +198,9 @@ function producerReason(result, { live, ...where }) {
 
 /** Whether a check that ran found something the operator should see. */
 function hasFindings(result, context) {
-  if (result.name === 'mutation') return result.summary.survived > 0;
+  // A timed-out mutant counts as caught, but the analysis asks why it hung,
+  // so the operator sees the timeouts too.
+  if (result.name === 'mutation') return result.summary.survived > 0 || (result.summary.timedOut ?? 0) > 0;
   if (result.name === 'coverage') return (context.touched?.uncovered.length ?? 0) > 0;
   if (result.name === 'tests') return false;
   return result.summary.outcome === 'findings';

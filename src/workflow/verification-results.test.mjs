@@ -767,12 +767,12 @@ it('partitions every mutation status into six exhaustive aggregate fields', () =
   expect(record(collector, 'mutation', { outcome: 'findings', snapshots })).toBe(true);
   const result = get(collector, 'mutation');
   expect(result.status).toBe('partial');
-  expect(result.summary).toEqual({ totalMutants: 9, killed: 2, survived: 1, unproved: 3, ignored: 1, errored: 2 });
+  expect(result.summary).toEqual({ totalMutants: 9, killed: 1, timedOut: 1, survived: 1, unproved: 3, ignored: 1, errored: 2 });
   expect(() => verify(collector)).not.toThrow();
 });
 
 it.each([
-  ['Killed', {}, 'killed', 'ok'], ['Timeout', {}, 'killed', 'ok'],
+  ['Killed', {}, 'killed', 'ok'], ['Timeout', {}, 'timedOut', 'ok'],
   ['Survived', {}, 'survived', 'ok'], ['Survived', { testsCompleted: 1 }, 'survived', 'ok'],
   ['Survived', { testsCompleted: 0 }, 'unproved', 'partial'],
   ['NoCoverage', {}, 'unproved', 'partial'], ['Pending', {}, 'unproved', 'partial'],
@@ -785,6 +785,7 @@ it.each([
   const collector = make();
   expect(record(collector, 'mutation', { outcome: 'findings', snapshots })).toBe(true);
   expect(get(collector, 'mutation')).toMatchObject({ status: completeness });
+  // `timedOut` appears only when a mutant timed out.
   expect(get(collector, 'mutation').summary).toEqual({ totalMutants: 1, killed: 0, survived: 0,
     unproved: 0, ignored: 0, errored: 0, [category]: 1 });
   expect(() => verify(collector)).not.toThrow();
@@ -792,7 +793,7 @@ it.each([
 
 it.each([
   [[], 'ok', { totalMutants: 0, killed: 0, survived: 0, unproved: 0, ignored: 0, errored: 0 }],
-  [['Killed', 'Timeout', 'Ignored'], 'ok', { totalMutants: 3, killed: 2, survived: 0, unproved: 0, ignored: 1, errored: 0 }],
+  [['Killed', 'Timeout', 'Ignored'], 'ok', { totalMutants: 3, killed: 1, timedOut: 1, survived: 0, unproved: 0, ignored: 1, errored: 0 }],
   [['Survived'], 'ok', { totalMutants: 1, killed: 0, survived: 1, unproved: 0, ignored: 0, errored: 0 }],
 ])('preserves complete mutation measurements including empty runs and nonblocking survivors (%#)', (statuses, status, summary) => {
   const collector = make();
@@ -875,4 +876,40 @@ it('refuses reuse when the original status hides an inconclusive measurement wit
   const next = make();
   expect(record(next, 'mutation', { ranBefore: true })).toBe(false);
   expect(next.problem('mutation')).toContain('Mutation summary or status differs');
+});
+
+it('reuses a mutation summary written before timeouts were counted apart, as it was recorded, and refuses any other split', () => {
+  grant();
+  const collector = make();
+  expect(record(collector, 'mutation', { snapshots: keepMutation(['Killed', 'Timeout', 'Timeout', 'Survived']), outcome: 'findings' })).toBe(true);
+  const result = get(collector, 'mutation');
+  expect(result.summary).toEqual({ totalMutants: 4, killed: 1, timedOut: 2, survived: 1, unproved: 0, ignored: 0, errored: 0 });
+  const legacy = { totalMutants: 4, killed: 3, survived: 1, unproved: 0, ignored: 0, errored: 0 };
+  result.summary = legacy;
+  expect(() => verify(collector)).not.toThrow();
+  add('verified', verified({ treeFingerprint, results: collector.results }));
+  expect(get(reused('mutation'), 'mutation')).toMatchObject({ status: 'reused', summary: legacy });
+  result.summary = { ...legacy, killed: 2, timedOut: 1 };
+  expect(() => verify(collector)).toThrow('Mutation summary or status differs');
+});
+
+it.each([
+  [true, 'Mutation run reached its time limit before it tested every mutant: some mutants were not tested.'],
+  [false, 'Mutation measurement is incomplete: some mutants were not proved.'],
+])('says why an incomplete mutation run is partial when the tool gave no reason (time limit reached: %s)', (partial, reason) => {
+  const report = { ...reportOf([mutant('Killed', { id: '1' }), mutant('NoCoverage', { id: '2' })]), ...(partial ? { partial: true } : {}) };
+  const snapshots = writeMutationSnapshot(branch, { raw: JSON.stringify(report), status: 2, outcome: 'nothing', report: 'Measured.', findings: findingsOf(report) }, root);
+  const collector = make();
+  expect(record(collector, 'mutation', { outcome: 'findings', reason: '', snapshots })).toBe(true);
+  expect(get(collector, 'mutation')).toMatchObject({ status: 'partial', reason });
+});
+
+it('reuses a summary written before timeouts were counted apart that also counts errored mutants', () => {
+  grant();
+  const collector = make();
+  expect(record(collector, 'mutation', { snapshots: keepMutation(['Killed', 'Timeout', 'CompileError', 'RuntimeError', 'RuntimeError']), outcome: 'findings' })).toBe(true);
+  const result = get(collector, 'mutation');
+  expect(result.summary).toEqual({ totalMutants: 5, killed: 1, timedOut: 1, survived: 0, unproved: 0, ignored: 0, errored: 3 });
+  result.summary = { totalMutants: 5, killed: 2, survived: 0, unproved: 0, ignored: 0, errored: 3 };
+  expect(() => verify(collector)).not.toThrow();
 });

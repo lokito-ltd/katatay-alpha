@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "seq": 14,
+  "prev": "5b181243cf89906128fc63e0bad3da88b92bb847fad481108fdb6e9e4918123d",
+  "ts": "2026-12-08T17:28:00.350Z",
+  "event": "declared",
+  "payload": {
+    "treeFingerprint": "b95f2d556e1bcff0eaf98e48e4b5b776aa44bfac06dd9accaf6d007fe8370e75",
+    "note": null,
+    "gaps": {
+      "uncoveredLines": 0,
+      "uncaughtMutants": 0
+    },
+    "summary": [
+      "prediction: exact · protected files: 1 · risk: LOW",
+      "AC scenarios: 9 added, 0 reworded, 0 retired",
+      "tests: 48 added, 4 modified, 2 removed",
+      "change coverage 100% (88 of 88 lines) · mutants: 0 caught, 0 survived (inconclusive run) (time limit reached) (earlier tree)",
+      "follow-ups +0 −0 · code +195 −42 lines"
+    ],
+    "changeReportSnapshot": ".katatay/local/mutation-timeouts/change-report/20261208T172800.345Z_-UApNAp1FIGE7kOYrA4VlhJNQdd88zyorYgIHwABKPs.json"
+  }
+}

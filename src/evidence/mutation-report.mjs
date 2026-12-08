@@ -9,7 +9,13 @@ export const STATUSES = ['Killed', 'Survived', 'NoCoverage', 'CompileError', 'Ru
 
 /** @typedef {{ line: number, column: number }} Position */
 /** @typedef {{ file: string, id: string, location: { start: Position, end: Position }, mutator: string, replacement?: string, sourceLine?: string }} Survivor */
-/** @typedef {{ partial?: boolean, counts: { total: number, caught: number, survived: number, unproven: number, statuses: Record<string, number> }, survivors: Survivor[] }} Findings */
+/** A timed-out mutant: the edit made a test wait until the runner's deadline
+ * instead of failing an assertion. `tests` names the tests that reached it,
+ * when the report says. @typedef {Survivor & { tests?: string[] }} Timeout */
+/** `timeouts` is present only when a mutant timed out. Snapshots written
+ * before timeouts were listed lack it; `counts.statuses.Timeout` still counts
+ * them, and `counts.caught` is Killed plus Timeout in both.
+ * @typedef {{ partial?: boolean, counts: { total: number, caught: number, survived: number, unproven: number, statuses: Record<string, number> }, survivors: Survivor[], timeouts?: Timeout[] }} Findings */
 
 /** Mutants without a completed test result: no test finished, none reached
  * the mutant, or the run left it pending. @param {Findings['counts']} counts */
@@ -20,6 +26,38 @@ const whole = (value) => Number.isSafeInteger(value) && value >= 0;
 const position = (value) => object(value) && whole(value.line) && value.line > 0 && whole(value.column) && value.column > 0;
 const pathInside = (file) => file !== '' && !file.includes('\\') && !/^[A-Za-z]:/.test(file)
   && file.split('/').every((part) => part !== '' && part !== '.' && part !== '..');
+
+/** Test names by id, from the report's optional `testFiles`. Ids the report
+ * does not name stay as ids, so a mutant's tests are never silently dropped. */
+function testNames(report) {
+  const names = new Map();
+  if (!object(report.testFiles)) return names;
+  for (const file of Object.values(report.testFiles)) {
+    if (!object(file) || !Array.isArray(file.tests)) continue;
+    for (const test of file.tests) {
+      if (object(test) && typeof test.id === 'string' && typeof test.name === 'string') names.set(test.id, test.name);
+    }
+  }
+  return names;
+}
+
+const byPlace = (a, b) => a.file.localeCompare(b.file)
+  || a.location.start.line - b.location.start.line || a.location.start.column - b.location.start.column
+  || a.id.localeCompare(b.id);
+
+/** Timed-out mutants grouped by file and line, in report order. One cause
+ * usually explains a line, so the analysis answers each group once.
+ * @param {Timeout[]} timeouts
+ * @returns {{ file: string, line: number, ids: string[] }[]} */
+export function timeoutGroups(timeouts = []) {
+  const groups = new Map();
+  for (const { file, location, id } of timeouts) {
+    const at = `${file}:${location.start.line}`;
+    if (!groups.has(at)) groups.set(at, { file, line: location.start.line, ids: [] });
+    groups.get(at).ids.push(id);
+  }
+  return [...groups.values()];
+}
 
 /** A final newline terminates the last line, without adding an empty one. */
 export function sourceLines(source) {
@@ -45,6 +83,9 @@ export function findingsOf(report) {
   const counts = { total: 0, caught: 0, survived: 0, unproven: 0, statuses: Object.fromEntries(STATUSES.map((status) => [status, 0])) };
   /** @type {Survivor[]} */
   const survivors = [];
+  /** @type {Timeout[]} */
+  const timeouts = [];
+  let names;
   for (const [file, result] of Object.entries(report.files)) {
     if (!pathInside(file) || !object(result) || typeof result.language !== 'string'
       || typeof result.source !== 'string' || !Array.isArray(result.mutants)) {
@@ -69,25 +110,31 @@ export function findingsOf(report) {
       counts.total++;
       counts.statuses[mutant.status]++;
       if (mutant.status === 'Killed' || mutant.status === 'Timeout') counts.caught++;
-      if (mutant.status !== 'Survived') continue;
-      if (mutant.testsCompleted === 0) {
+      if (mutant.status !== 'Survived' && mutant.status !== 'Timeout') continue;
+      if (mutant.status === 'Survived' && mutant.testsCompleted === 0) {
         counts.unproven++;
         continue;
       }
-      counts.survived++;
       const { start, end } = location;
       lines ??= sourceLines(result.source);
       const sourceLine = lines[start.line - 1];
-      survivors.push({ file, id: mutant.id, location: { start: { line: start.line, column: start.column },
+      const placed = { file, id: mutant.id, location: { start: { line: start.line, column: start.column },
         end: { line: end.line, column: end.column } }, mutator: mutant.mutatorName,
         ...(sourceLine === undefined ? {} : { sourceLine }),
-        ...(mutant.replacement === undefined ? {} : { replacement: mutant.replacement }) });
+        ...(mutant.replacement === undefined ? {} : { replacement: mutant.replacement }) };
+      if (mutant.status === 'Survived') {
+        counts.survived++;
+        survivors.push(placed);
+        continue;
+      }
+      const covered = Array.isArray(mutant.coveredBy) ? mutant.coveredBy.filter((id) => typeof id === 'string') : [];
+      names ??= testNames(report);
+      timeouts.push({ ...placed, ...(covered.length ? { tests: [...new Set(covered.map((id) => names.get(id) ?? id))] } : {}) });
     }
   }
-  survivors.sort((a, b) => a.file.localeCompare(b.file)
-    || a.location.start.line - b.location.start.line || a.location.start.column - b.location.start.column
-    || a.id.localeCompare(b.id));
-  return { counts, survivors, ...(report.partial === true ? { partial: true } : {}) };
+  survivors.sort(byPlace);
+  timeouts.sort(byPlace);
+  return { counts, survivors, ...(timeouts.length ? { timeouts } : {}), ...(report.partial === true ? { partial: true } : {}) };
 }
 
 /** Parse a fresh report and check its agreement with the command's exit.

@@ -370,6 +370,32 @@ describe('mutation schemas loaded during a test', () => {
     else delete document[first];
     expect(() => validateMutationAnalysis(document)).toThrow(`mutation analysis.${path} is missing`);
   });
+
+  const timedOut = () => {
+    const report = reportOf([mutant('Timeout', { id: '1', coveredBy: ['t1'] }), mutant('Timeout', { id: '2' })]);
+    report.testFiles = { 'a.test.ts': { tests: [{ id: 't1', name: 'answers the request' }] } };
+    return findingsOf(report);
+  };
+
+  it('accepts findings that list their timed-out mutants and the tests that reached them', async () => {
+    vi.resetModules();
+    const { validateMutationAnalysis } = await import('./event-format.mjs');
+    const measured = timedOut();
+    expect(measured.timeouts[0].tests).toEqual(['answers the request']);
+    expect(() => validateMutationAnalysis(mutationDocument(0, 'clean', measured))).not.toThrow();
+  });
+
+  it.each([
+    ['a timeouts list shorter than the Timeout count', f => { f.timeouts.pop(); }, 'mutation analysis.measurement.findings.counts disagrees with the recorded statuses or survivors'],
+    ['a timed-out mutant on more than one source line', f => { f.timeouts[0].sourceLine = 'a\nb'; }, 'mutation analysis.measurement.findings.timeouts[0].sourceLine must be one source line'],
+    ['a test that is not named by text', f => { f.timeouts[0].tests = [7]; }, 'mutation analysis.measurement.findings.timeouts[0].tests[0] must be a string'],
+  ])('refuses %s', async (_, change, problem) => {
+    vi.resetModules();
+    const { validateMutationAnalysis } = await import('./event-format.mjs');
+    const measured = timedOut();
+    change(measured);
+    expect(() => validateMutationAnalysis(mutationDocument(0, 'clean', measured))).toThrow(problem);
+  });
 });
 
 it('appends and reads a triage with its optional fields through a newly loaded event format', async () => {

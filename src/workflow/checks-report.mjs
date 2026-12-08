@@ -1,5 +1,6 @@
 /** The evidence an agent can still inspect after the runner's outputs disappear. */
 import { mutationIncomplete } from './mutation.mjs';
+import { timeoutGroups } from '../evidence/mutation-report.mjs';
 import { currentBranch } from './chain.mjs';
 import { readBaseline } from './phase.mjs';
 import { readMutationSnapshot } from './mutation-snapshot.mjs';
@@ -9,11 +10,18 @@ import { readSavedCheck } from './verification-results.mjs';
 const unavailable = reason => ({ status: 'unavailable', reason });
 const skipped = reason => ({ status: reason.startsWith('Mutation testing deferred:') ? 'deferred' : 'skipped', reason });
 
+/** A run cut at its time limit is told apart from a finished run with
+ * unproved mutants: the analysis heading names which. */
+export const TIME_LIMIT = 'time limit reached';
+
 function mutationReport(measurement, reason, treeFingerprint) {
-  const survivors = measurement.findings.survivors.map(({ location, ...variant }) => ({ ...variant, line: location.start.line }));
-  const incomplete = mutationIncomplete(measurement.outcome, measurement.findings);
-  return { ...(incomplete ? { status: 'partial', reason } : { status: 'complete' }),
-    ...(treeFingerprint ? { treeFingerprint } : {}), survivors };
+  const { findings } = measurement;
+  const survivors = findings.survivors.map(({ location, ...variant }) => ({ ...variant, line: location.start.line }));
+  const incomplete = mutationIncomplete(measurement.outcome, findings);
+  const status = findings.partial ? TIME_LIMIT : incomplete ? 'partial' : 'complete';
+  return { status, ...(status === 'complete' ? {} : { reason }),
+    ...(treeFingerprint ? { treeFingerprint } : {}), survivors,
+    ...(findings.timeouts?.length ? { timeouts: timeoutGroups(findings.timeouts) } : {}) };
 }
 
 /** Runs a reader of one result's evidence. A failure names the result, so

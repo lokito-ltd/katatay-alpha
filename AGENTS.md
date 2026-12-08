@@ -203,6 +203,7 @@ Rules:
 - Act on the summary's findings: write the missing test, or say why none can reach the line or kill the mutant.
 - When asked to post a verification summary, passed or failed, post it verbatim, through the `Details:` line.
 - When `checks.requireAnalysis` is on (default), use the requested headings for test scenarios and assertions, code repairs and their checks, and limitations. Submit the analysis for the verification sequence. After `checks_analysis` is recorded, post the printed summary verbatim after the report.
+- A timed-out mutant made a test wait for its deadline. For each Timeouts entry, name one of its variants as Representative and the Operation left waiting, then Evidence and Action, or Cause unknown and a Reproduce step. Read the findings snapshot first; never rerun mutation for one variant.
 
 Restrictions:
 - Never report that you verified something. A transcript line proves nothing.

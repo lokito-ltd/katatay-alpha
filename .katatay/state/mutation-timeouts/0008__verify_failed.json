@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "seq": 8,
+  "prev": "f0c5c20fc120a8b4a40afb766c9337f36b3251f2e2c078ade3944b1a84b994ee",
+  "ts": "2026-12-08T15:38:23.134Z",
+  "event": "verify_failed",
+  "payload": {
+    "treeFingerprint": "82952e61eb40ff646bfdebfb2a0df97a001222e2aa62ecafd767a97a91f5dbd0",
+    "baseline": "7703dc3076d14a88cfe2a8b6c3909cb083dc9140",
+    "rulebookFingerprint": "8038845ed05833911d41f907135e56037ae68d20b8f7b5aa12ddeeb2da20e9cc",
+    "tail": "     84|\n     85| describe('a change under Codex', () => {\n     86|   it('goes from an approved plan to a recorded change', () => {\n       |   ^\n     87|     // A `main` for the change file to be new against, as the machine …\n     88|     git('checkout', '--quiet', '-b', 'main');\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\n\n\n Test Files  1 failed | 115 passed (116)\n      Tests  1 failed | 869 passed (870)\n   Start at  11:30:40\n   Duration  462.12s (tests 100%)\n\ntests — 1 of 4830 failed\n  tests/hooks/codex/journey.test.mjs — a change under Codex > goes from an approved plan to a recorded change (Test timed out in 30000ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \"testTimeout\".)\n\nverify: failed at tests.",
+    "results": [
+      {
+        "name": "req:lint",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "req:guard",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "state:verify",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "compile",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "tests",
+        "status": "failed",
+        "reason": "Check failed.",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "JUnit: reports/junit/fast.xml",
+            "snapshot": ".katatay/local/mutation-timeouts/junit/20261208T153822.942Z_0ELD1Vw7AbcSokKyG7AK1RNQVXCUlMVBF4fZZhDTA8g.xml"
+          },
+          {
+            "role": "raw",
+            "title": "JUnit: reports/junit/slow.xml",
+            "snapshot": ".katatay/local/mutation-timeouts/junit/20261208T153822.945Z_OmE35mtLOa_9f_SMUqtaWullmQ8CSoNQA1nerAHQyJM.xml"
+          },
+          {
+            "role": "analysis",
+            "title": "Parsed test run and execution metadata",
+            "snapshot": ".katatay/local/mutation-timeouts/junit/analysis/20261208T153823.109Z_NuckU4T2oOvS43IIdx8iqEXZf6N8fpnmY8ebUfXwtkU.json"
+          }
+        ],
+        "summary": {
+          "total": 4830,
+          "passed": 4829,
+          "failed": 1,
+          "skipped": 0,
+          "inverted": 0,
+          "omittedFiles": 0
+        }
+      },
+      {
+        "name": "req:trace",
+        "status": "skipped",
+        "reason": "An earlier step stopped verification.",
+        "evidence": [],
+        "summary": {}
+      },
+      {
+        "name": "coverage",
+        "status": "skipped",
+        "reason": "An earlier step stopped verification.",
+        "evidence": [],
+        "summary": {}
+      },
+      {
+        "name": "mutation",
+        "status": "skipped",
+        "reason": "An earlier step stopped verification.",
+        "evidence": [],
+        "summary": {}
+      },
+      {
+        "name": "boundaries",
+        "status": "skipped",
+        "reason": "An earlier step stopped verification.",
+        "evidence": [],
+        "summary": {}
+      },
+      {
+        "name": "secrets",
+        "status": "skipped",
+        "reason": "An earlier step stopped verification.",
+        "evidence": [],
+        "summary": {}
+      }
+    ],
+    "trigger": "rerun"
+  }
+}

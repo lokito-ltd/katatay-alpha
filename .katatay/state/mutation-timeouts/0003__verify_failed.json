@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "seq": 3,
+  "prev": "6e3480d69a74120c7ac2745915355fe3aa1fd37eea86fb0b17bcf029a9b3f96b",
+  "ts": "2026-12-08T14:37:15.652Z",
+  "event": "verify_failed",
+  "payload": {
+    "treeFingerprint": "c15a32b090e9a338a552b69c1ff3a9895106d6f8ddc3dd612b882b7e3600c591",
+    "baseline": "7703dc3076d14a88cfe2a8b6c3909cb083dc9140",
+    "rulebookFingerprint": "8038845ed05833911d41f907135e56037ae68d20b8f7b5aa12ddeeb2da20e9cc",
+    "tail": "      Tests  3 failed | 858 passed (861)\n   Start at  10:26:44\n   Duration  631.20s (tests 100%)\n\ntests — 9 of 4803 failed\n  src/evidence/report.test.ts — the mutation run > counts confirmed and unproved mutants together and reports why the latter are unproved (expected 'prediction: ? · risk: ?\\nchange cover…' to contain '2 caught, 1 survived, 6 unproved (inc…')\n  src/adapters/typescript/stryker.test.ts — a Stryker result, in the contract's words > says caught for a killed mutant, and for one that made a test hang (expected [ 'caught', 'timedOut' ] to deeply equal [ 'caught', 'caught' ])\n  src/adapters/typescript/stryker.test.ts — a Stryker result, in the contract's words > gives each status a word the text knows (expected [ 'caught', 'timedOut', …(5) ] to deeply equal [ Array(7) ])\n  src/workflow/verification-results.test.mjs — partitions every mutation status into six exhaustive aggregate fields (expected { totalMutants: 9, killed: 1, …(5) } to deeply equal { totalMutants: 9, killed: 2, …(4) })\n  src/workflow/verification-results.test.mjs — assigns Timeout with {} only to killed (expected { totalMutants: 1, killed: +0, …(5) } to deeply equal { totalMutants: 1, killed: 1, …(4) })\n  src/workflow/verification-results.test.mjs — preserves complete mutation measurements including empty runs and nonblocking survivors (1) (expected { Object (name, status, ...) } to match object { status: 'ok', summary: { …(6) } }\n(4 matching properties omitted from actual))\n  tests/machine/checks-analysis.test.mjs — recovers all four saved checks by running verification under a fresh approval (Test timed out in 30000ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \"testTimeout\".)\n  tests/machine/checks-analysis.test.mjs — keeps the missing-analysis attempt separate from a hold and from the operator’s override (Test timed out in 30000ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \"testTimeout\".)\n  tests/acceptance/record/holds.test.mjs — A report with missing or unreadable required evidence stops every record, after a hold too. [AC0046.6] (Test timed out in 30000ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \"testTimeout\".)\n\nverify: failed at tests.",
+    "results": [
+      {
+        "name": "req:lint",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "req:guard",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "state:verify",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "compile",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "tests",
+        "status": "failed",
+        "reason": "Check failed.",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "JUnit: reports/junit/fast.xml",
+            "snapshot": ".katatay/local/mutation-timeouts/junit/20261208T143715.451Z_qDc6XyJ3rwhOczig_qRXiDu5E4KwH6bi-4mLdBEQRvY.xml"
+          },
+          {
+            "role": "raw",
+            "title": "JUnit: reports/junit/slow.xml",
+            "snapshot": ".katatay/local/mutation-timeouts/junit/20261208T143715.455Z_Zt6I2v9Iu3ltk_EYfhJnEhLRteef3X0xVH20aqpyxPU.xml"
+          },
+          {
+            "role": "analysis",
+            "title": "Parsed test run and execution metadata",
+            "snapshot": ".katatay/local/mutation-timeouts/junit/analysis/20261208T143715.623Z_wgXmsB8nVdeB51NNsjteTzjxnyjYzQmVE-ev97rYxiA.json"
+          }
+        ],
+        "summary": {
+          "total": 4803,
+          "passed": 4794,
+          "failed": 9,
+          "skipped": 0,
+          "inverted": 0,
+          "omittedFiles": 0
+        }
+      },
+      {
+        "name": "req:trace",
+        "status": "skipped",
+        "reason": "An earlier step stopped verification.",
+        "evidence": [],
+        "summary": {}
+      },
+      {
+        "name": "coverage",
+        "status": "skipped",
+        "reason": "An earlier step stopped verification.",
+        "evidence": [],
+        "summary": {}
+      },
+      {
+        "name": "mutation",
+        "status": "skipped",
+        "reason": "An earlier step stopped verification.",
+        "evidence": [],
+        "summary": {}
+      },
+      {
+        "name": "boundaries",
+        "status": "skipped",
+        "reason": "An earlier step stopped verification.",
+        "evidence": [],
+        "summary": {}
+      },
+      {
+        "name": "secrets",
+        "status": "skipped",
+        "reason": "An earlier step stopped verification.",
+        "evidence": [],
+        "summary": {}
+      }
+    ]
+  }
+}

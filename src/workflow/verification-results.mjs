@@ -32,9 +32,19 @@ const kinds = {
 };
 const artifact = (role, title, snapshot) => ({ role, title: brief(title), snapshot });
 const skipped = (name, reason) => ({ name, status: 'skipped', reason: brief(reason), evidence: [], summary: {} });
-const mutationSummary = ({ findings: { counts: c } }) => ({ totalMutants: c.total, killed: c.caught, survived: c.survived,
+/** Killed and timed-out mutants are counted apart. `timedOut` is written only
+ * when a mutant timed out, so a run without timeouts reads as before. */
+const mutationSummary = ({ findings: { counts: c } }) => ({ totalMutants: c.total, killed: c.statuses.Killed,
+  ...(c.statuses.Timeout ? { timedOut: c.statuses.Timeout } : {}), survived: c.survived,
   unproved: unprovedCount(c), ignored: c.statuses.Ignored,
   errored: c.statuses.CompileError + c.statuses.RuntimeError });
+/** The summary verifications wrote before timeouts were counted apart, where
+ * `killed` held every caught mutant. Accepted as recorded, never rewritten. */
+const legacyMutationSummary = ({ findings: { counts: c } }) => ({ totalMutants: c.total, killed: c.caught, survived: c.survived,
+  unproved: unprovedCount(c), ignored: c.statuses.Ignored,
+  errored: c.statuses.CompileError + c.statuses.RuntimeError });
+const summarises = (run, summary) => isDeepStrictEqual(mutationSummary(run), summary)
+  || isDeepStrictEqual(legacyMutationSummary(run), summary);
 const coverageSummary = measurement => ({ folders: measurement.folders.map(({ folder, lines, branches }) => ({ folder,
   lines: { percent: lines.measured / 10, target: lines.minimum / 10 },
   branches: { percent: branches.measured / 10, target: branches.minimum / 10 } })) });
@@ -122,7 +132,7 @@ function validateMeasurement(result, { branch, root, baseline }) {
   }
   if (result.name === 'mutation') {
     const run = readMutationSnapshot(branch, referencesOf(result), root);
-    if (!isDeepStrictEqual(mutationSummary(run), result.summary)
+    if (!summarises(run, result.summary)
       || (result.status === 'partial') !== mutationIncomplete(run.outcome, run.findings)) {
       throw new Error('Mutation summary or status differs from its evidence');
     }
@@ -276,7 +286,9 @@ export function verificationResults(branch, configured, builtinNames, root = pro
             entry.summary = mutationSummary(measurement);
             if (entry.status === 'ok' && mutationIncomplete(measurement.outcome, measurement.findings)) {
               entry.status = 'partial';
-              entry.reason = brief(`Mutation measurement is incomplete: ${result.reason || 'some mutants were not proved.'}`);
+              entry.reason = brief(measurement.findings.partial
+                ? `Mutation run reached its time limit before it tested every mutant: ${result.reason || 'some mutants were not tested.'}`
+                : `Mutation measurement is incomplete: ${result.reason || 'some mutants were not proved.'}`);
             }
           }
         } else {

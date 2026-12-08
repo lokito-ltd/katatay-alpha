@@ -82,6 +82,19 @@ const planInPrompt = (text) => `${text.slice(text.indexOf('\n\n') + 2).trimEnd()
 const plansFolder = () => join(ctx.home, '.claude/plans');
 const plans = () => (existsSync(plansFolder()) ? readdirSync(plansFolder()) : []);
 
+/**
+ * The whole journey starts 18 hook processes one after another, and each
+ * starts Node, loads the referee and runs git. On 2026-12-08, on a 10-core
+ * machine with a load average near 6, the case took 22 to 24 seconds alone:
+ * the hooks took about 17.6 seconds of it, 0.5 to 2.2 seconds each. Inside the
+ * full slow run, six files start processes at once, every start waits for a
+ * core, and the case passed the suite's 30 seconds in two verify runs in a
+ * row while every other test passed. The limit is raised for this case only,
+ * in this file, so the suite's `testTimeout` in `vitest.config.ts` still holds
+ * every other test to 30 seconds. A hook that hangs still fails the case.
+ */
+const JOURNEY_TIMEOUT = 60_000;
+
 describe('a change under Codex', () => {
   it('goes from an approved plan to a recorded change', () => {
     // A `main` for the change file to be new against, as the machine suite's verified template has.
@@ -173,7 +186,7 @@ describe('a change under Codex', () => {
 
     // Codex needs JSON from a Stop hook, even with nothing to say.
     expect(stop({ stop_hook_active: true })).toEqual(expect.any(Object));
-  });
+  }, JOURNEY_TIMEOUT);
 
   it('is approved by "Yes, clear context and implement", from the plan in the prompt', () => {
     const { prompt: text } = sent('user-prompt-submit-clear-context');

@@ -7,7 +7,15 @@ import { checksAnalyses, readSnapshot } from './local-snapshot.mjs';
 import { STATE_FOLDER } from './folder.mjs';
 
 export const CLEAN = 'All reported checks completed without findings.';
-const HEADING = /^(Coverage|Mutants|Check|Limit) /;
+const HEADING = /^(Coverage|Mutants|Timeouts|Check|Limit) /;
+/** A timeout group's two answers: the cause found, or the cause unknown with
+ * a step that reproduces it. Both start from one representative variant. */
+const EXPLAINED = ['Representative', 'Operation', 'Evidence', 'Action'];
+const UNKNOWN = ['Representative', 'Operation', 'Cause unknown', 'Reproduce'];
+/** Marks a Timeouts entry in `expected`, with the group's variant ids. */
+class TimeoutGroup {
+  constructor(ids) { this.ids = ids; }
+}
 function expected(report) {
   const sections = new Map();
   for (const { file, line } of report.coverage.uncovered) sections.set(`Coverage ${file}:${line}`, ['Scenario', 'Assert']);
@@ -16,6 +24,7 @@ function expected(report) {
     if (!sections.has(key)) sections.set(key, new Set());
     sections.get(key).add(`Variant ${id}`);
   }
+  for (const { file, line, ids } of report.mutation.timeouts ?? []) sections.set(`Timeouts ${file}:${line}`, new TimeoutGroup(ids));
   for (const check of report.checks) {
     if (check.status === 'findings') sections.set(`Check ${check.name}`, ['Finding', 'Action']);
   }
@@ -29,14 +38,29 @@ function expected(report) {
 export function analysisRequest(seq, report) {
   const entries = expected(report);
   const keys = [...entries].flatMap(([key, fields]) => fields instanceof Set ? [key, ...fields] : [key]);
+  const groups = [...entries].filter(([, fields]) => fields instanceof TimeoutGroup);
   return [
     `Write the checks analysis for verification ${seq}. Read the full evidence in that verified event’s payload.results and the snapshots its results name. Recommend specific tests and code quality improvements based on these reports.`,
     'For each Coverage entry, give Scenario: setup and action, and Assert: the observable result. Under each Mutants group, give each Variant its own Scenario and Assert, or No observable effect: with the reason.',
+    groups.length ? timeoutRequest(groups, Boolean(report.mutation.treeFingerprint)) : null,
     'For each Check, give Finding: and Action: covering its findings, the code change and how to confirm it, or why no change is warranted. For each Limit, give Impact: explaining what this pass established and what remains unknown.',
     keys.length ? `Begin with a line starting \`Summary:\`: a short summary for the operator of what the analysis recommends, without evidence paths. The logbook keeps its first ${SUMMARY_LIMIT} characters. The referee lists the evidence at the end of the saved analysis.` : null,
     keys.length ? 'Then use these entry headings verbatim, each on its own line:\n' + keys.join('\n') : CLEAN,
     `Submit the analysis on stdin to \`${command('checks-analysis')} ${seq}\`. Post the full verification report and warnings in the main chat, followed by the summary the command prints, exactly as printed. Do not paste the full analysis: the summary links to it.`,
   ].filter(Boolean).join('\n\n');
+}
+
+/** What the request asks of the Timeouts entries, with each group's
+ * variants. A timed-out mutant counts as caught, but a test that waited for
+ * its deadline says nothing about why the code never finished. */
+function timeoutRequest(groups, reused) {
+  return [
+    'A Timeouts entry covers the mutants on one line that made a test wait until its deadline instead of failing an assertion. Counting them as caught does not explain them.',
+    'Under each Timeouts entry give Representative: one Variant <id> from that line, with its edit; Operation: the call or request left waiting; then Evidence: what the findings snapshot, the source and the tests show, and Action: the code or test change and how to confirm it, or why none is warranted. When the cause is unknown, give Cause unknown: what is known, and Reproduce: a specific step that applies that one edit in a copy outside the repository and runs only the tests that reached it.',
+    'Read the findings snapshot first: it lists each timed-out mutant with its edit and the tests that reached it. Do not rerun mutation to investigate one variant.',
+    reused ? 'These timeouts were measured on an earlier tree. A test edited since has not been measured against them: do not call them resolved.' : null,
+    'Variants by entry:\n' + groups.map(([key, group]) => `${key}: ${group.ids.join(', ')}`).join('\n'),
+  ].filter(Boolean).join('\n');
 }
 
 /** The clean sentence, or the agent's `Summary:` block, which runs from the
@@ -75,7 +99,7 @@ const named = (label, names) => ({ text: `${label}: ${names.length} (${names.joi
 /** What the accepted analysis recommends, counted from its entry headings and
  *  fields, which `validateAnalysis` has already checked. */
 function tally(text) {
-  const counts = { coverage: 0, mutants: 0, noEffect: 0, checks: [], limits: [] };
+  const counts = { coverage: 0, mutants: 0, noEffect: 0, explained: 0, unknown: 0, checks: [], limits: [] };
   let group = null;
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
@@ -88,6 +112,8 @@ function tally(text) {
       if (group === 'Limit') counts.limits.push(name);
     } else if (group === 'Mutants' && line.startsWith('Scenario:')) counts.mutants++;
     else if (group === 'Mutants' && line.startsWith('No observable effect:')) counts.noEffect++;
+    else if (group === 'Timeouts' && line.startsWith('Evidence:')) counts.explained++;
+    else if (group === 'Timeouts' && line.startsWith('Cause unknown:')) counts.unknown++;
   }
   return counts;
 }
@@ -99,11 +125,12 @@ function tally(text) {
  */
 export function analysisSummary({ text, seq, link }) {
   if (text.trim() === CLEAN) return compactReport({ title: title(seq), blocks: [{ lines: [CLEAN] }], link, label: LABEL });
-  const { coverage, mutants, noEffect, checks, limits } = tally(text);
+  const { coverage, mutants, noEffect, explained, unknown, checks, limits } = tally(text);
   const tests = [coverage && `${coverage} for uncovered lines`, mutants && `${mutants} for surviving mutants`].filter(Boolean);
   const facts = [
     tests.length && `Tests suggested: ${tests.join(', ')}.`,
     noEffect && `Mutants with no observable effect: ${noEffect}.`,
+    (explained || unknown) && `Timeout groups: ${explained + unknown} (${explained} explained, ${unknown} cause unknown).`,
     checks.length && named('Check findings answered', checks),
     limits.length && named('Limitations', limits),
   ].filter(Boolean);
@@ -153,6 +180,18 @@ export function acceptedText(branch, event, receipt, root = process.cwd()) {
   return saved.slice(0, saved.length - section.length);
 }
 
+/** A timeout group's answer: one of the two field sets, and a representative
+ * that names one of the group's own variants. */
+function validateTimeoutGroup(key, lines, { ids }) {
+  if (!fieldsMatch(lines, EXPLAINED) && !fieldsMatch(lines, UNKNOWN)) {
+    throw new Error(`${key} needs ${EXPLAINED.join(', ')}, or ${UNKNOWN.join(', ')}`);
+  }
+  const representative = /^Representative:\s*Variant (\S+?)[,.;:]?(?:\s|$)/.exec(lines.find(line => line.startsWith('Representative:')));
+  if (!representative || !ids.includes(representative[1])) {
+    throw new Error(`${key}: Representative must begin with one of its variants: ${ids.map(id => `Variant ${id}`).join(', ')}`);
+  }
+}
+
 function fieldsMatch(lines, fields) {
   const used = new Set();
   for (const line of lines) {
@@ -187,7 +226,8 @@ export function validateAnalysis(report, text) {
   for (const [key, fields] of entries) {
     const lines = groups.get(key);
     if (!lines) throw new Error(`missing ${key}`);
-    if (fields instanceof Set) {
+    if (fields instanceof TimeoutGroup) validateTimeoutGroup(key, lines, fields);
+    else if (fields instanceof Set) {
       const variants = new Map();
       let body;
       for (const line of lines) {

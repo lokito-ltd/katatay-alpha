@@ -247,7 +247,7 @@ describe('the mutation run', () => {
     const mutation = mutationRunOf({ treeFingerprint: 'old', outcome: 'nothing', report: 'partial run', findings }, 'new');
     const report = data({ coverage: { covered: 0, uncovered: [] }, mutation });
     expect(gapsOf(report)).toEqual({ uncoveredLines: 0, uncaughtMutants: 7 });
-    expect(summaryLines(report).join('\n')).toContain('2 caught, 1 survived, 6 unproved (inconclusive run) (earlier tree)');
+    expect(summaryLines(report).join('\n')).toContain('2 caught (1 killed, 1 timed out), 1 survived, 6 unproved (inconclusive run) (earlier tree)');
     expect(renderReport(report)).toContain('  Unproved mutants: 3 reached by no test, 2 pending, 1 with no completed tests.');
   });
 
@@ -362,5 +362,31 @@ describe('problemsOf', () => {
     expect(problemsOf(data({ incomplete: [{ section: 'coverage', reason: 'digest mismatch' }, { section: 'mutation', reason: 'missing' }] })))
       .toEqual(['coverage: digest mismatch', 'mutation: missing']);
     expect(problemsOf(data())).toEqual([]);
+  });
+});
+
+describe('timed-out mutants in the report', () => {
+  const timedOut = (id: string, line: number) => mutant('Timeout', { id, location: { start: { line, column: 1 }, end: { line, column: 2 } } });
+
+  it('splits caught mutants into killed and timed out, and lists the lines where they timed out', () => {
+    const findings = findingsOf(reportOf([mutant('Killed', { id: '1' }), timedOut('2', 1), timedOut('3', 1), mutant('Survived', { id: '4' })]));
+    const mutation = mutationRunOf({ treeFingerprint: 't', report: 'r', outcome: 'survived', findings }, 't');
+    expect(mutationHeadline(mutation!)).toBe('mutants: 3 caught (1 killed, 2 timed out), 1 survived');
+    const lines = renderReport(data({ mutation }));
+    expect(lines).toContain('  Timed out: 2 mutants made a test wait for its deadline, on 1 line. The checks analysis explains each line.');
+    expect(lines).toContain('  - modules/a.ts:1: 2 (variants 2, 3)');
+  });
+
+  it('names a run that reached its time limit', () => {
+    const findings = findingsOf({ ...reportOf([mutant('Killed')]), partial: true });
+    const mutation = mutationRunOf({ treeFingerprint: 'old', report: 'r', outcome: 'nothing', findings }, 'new');
+    expect(mutationHeadline(mutation!)).toBe('mutants: 1 caught, 0 survived (inconclusive run) (time limit reached) (earlier tree)');
+  });
+
+  it('says nothing about timeouts for a run where no mutant timed out', () => {
+    const findings = findingsOf(reportOf([mutant('Killed', { id: '1' }), mutant('Survived', { id: '2' })]));
+    const mutation = mutationRunOf({ treeFingerprint: 't', report: 'r', outcome: 'survived', findings }, 't');
+    expect(mutationHeadline(mutation!)).toBe('mutants: 1 caught, 1 survived');
+    expect(renderReport(data({ mutation })).filter(line => line.includes('Timed out'))).toEqual([]);
   });
 });

@@ -490,3 +490,13 @@ it('identifies missing raw JUnit evidence even when test analysis is present', (
   const result = tests(); result.evidence = result.evidence.filter(item => item.role === 'analysis');
   expect(() => validateResult(result)).toThrow('result.evidence requires a test report');
 });
+
+it('reconciles the mutation total with timed-out mutants counted apart, and without them as older summaries wrote it', () => {
+  const result = mutation(); result.status = 'partial'; result.reason = 'Some mutants could not be proved.';
+  result.summary = { totalMutants: 15, killed: 1, timedOut: 3, survived: 2, unproved: 3, ignored: 4, errored: 2 };
+  expect(() => validateResult(result)).not.toThrow();
+  result.summary.timedOut++;
+  expect(() => validateResult(result)).toThrow(/^result\.summary has inconsistent mutation counts$/);
+  result.summary = { totalMutants: 15, killed: 4, survived: 2, unproved: 3, ignored: 4, errored: 2 };
+  expect(() => validateResult(result)).not.toThrow();
+});

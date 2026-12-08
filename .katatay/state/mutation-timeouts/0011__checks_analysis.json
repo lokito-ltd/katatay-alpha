@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "seq": 11,
+  "prev": "9427fcdfaf113877227f39f0cef6fafef148cff00e32d5de5177211ea6ddeb08",
+  "ts": "2026-12-08T16:32:24.283Z",
+  "event": "checks_analysis",
+  "payload": {
+    "verification": 10,
+    "summary": "Every check passed except mutation, which reached its 240-second limit before it tested any mutant, so it measured nothing on this change. Coverage passed, and unit and acceptance tests cover the new timeout counting, grouping and analysis rules, but no mutant has tested whether those tests would catch a planted bug. I recommend the operator run `workflow mutate` by hand, which has no time limit, before record if mutation evidence matters for this change. Review .claude/rules/workflow.md: its one new line is the generated Timeouts rule from INSTRUCTIONS.md.",
+    "analysisSnapshot": ".katatay/local/mutation-timeouts/checks-analysis/20261208T163224.278Z_HzY90Dx4yYsybspuQ-en3fs3nofPeR5BD6Er7ppGLLQ.txt"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "seq": 15,
+  "prev": "564ec77f9af763665327b2dfee75a399d59f3e7307cd9f849762896691096f87",
+  "ts": "2026-12-08T17:28:47.184Z",
+  "event": "recorded",
+  "payload": {
+    "treeFingerprint": "b95f2d556e1bcff0eaf98e48e4b5b776aa44bfac06dd9accaf6d007fe8370e75",
+    "changes": "7407755f90e3ea309749a4ad70ab8afd4dc275f0d88a8bcacd9e107eb6531bab",
+    "files": [
+      "requirements/changes/20261208T172806Z__mutation_timeouts.md"
+    ]
+  }
+}

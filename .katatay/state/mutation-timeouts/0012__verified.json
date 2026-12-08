@@ -1,0 +1,239 @@
+{
+  "version": 1,
+  "seq": 12,
+  "prev": "46843bbf3be79e2cab11285e8b2db866cbb9fafa3bf627a0f0e4e4aa71dcb1a2",
+  "ts": "2026-12-08T16:55:50.980Z",
+  "event": "verified",
+  "payload": {
+    "treeFingerprint": "b95f2d556e1bcff0eaf98e48e4b5b776aa44bfac06dd9accaf6d007fe8370e75",
+    "baseline": "7703dc3076d14a88cfe2a8b6c3909cb083dc9140",
+    "rulebookFingerprint": "8038845ed05833911d41f907135e56037ae68d20b8f7b5aa12ddeeb2da20e9cc",
+    "results": [
+      {
+        "name": "req:lint",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "req:guard",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "state:verify",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "compile",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "tests",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "JUnit: reports/junit/fast.xml",
+            "snapshot": ".katatay/local/mutation-timeouts/junit/20261208T165548.071Z_8qUT9CNFUzvNtNO8TQOBLYf4xjqcmeCkKF_wV7tB0DA.xml"
+          },
+          {
+            "role": "raw",
+            "title": "JUnit: reports/junit/slow.xml",
+            "snapshot": ".katatay/local/mutation-timeouts/junit/20261208T165548.074Z_aU8pqkqrVpAWrpQR1ioji2-likWmdJ6jx8vUbzfAgIQ.xml"
+          },
+          {
+            "role": "analysis",
+            "title": "Parsed test run and execution metadata",
+            "snapshot": ".katatay/local/mutation-timeouts/junit/analysis/20261208T165548.219Z_Z00WoAsvy3gK0Q0QWYGWA6N4BT1h-d7bGu8DVRc6qTQ.json"
+          }
+        ],
+        "summary": {
+          "total": 4849,
+          "passed": 4849,
+          "failed": 0,
+          "skipped": 0,
+          "inverted": 0,
+          "omittedFiles": 0
+        }
+      },
+      {
+        "name": "req:trace",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "coverage",
+        "status": "ok",
+        "reason": "every folder is at or above its minimum",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "Raw LCOV coverage",
+            "snapshot": ".katatay/local/mutation-timeouts/coverage/20261208T165548.683Z_CGuzEnxCL_iC-x5-z7OAjpp9n1fbygdW77YLorYtxCM.lcov"
+          },
+          {
+            "role": "analysis",
+            "title": "Coverage thresholds and changed lines",
+            "snapshot": ".katatay/local/mutation-timeouts/coverage/20261208T165548.683Z_L1STgKR3kCkxRrCapzQidIApYOW9tr0y0QgNOAXbgho.json"
+          }
+        ],
+        "summary": {
+          "folders": [
+            {
+              "folder": "src/",
+              "lines": {
+                "percent": 100,
+                "target": 100
+              },
+              "branches": {
+                "percent": 100,
+                "target": 100
+              }
+            },
+            {
+              "folder": "src/adapters/",
+              "lines": {
+                "percent": 94.1,
+                "target": 93.5
+              },
+              "branches": {
+                "percent": 93.5,
+                "target": 92.5
+              }
+            },
+            {
+              "folder": "src/evidence/",
+              "lines": {
+                "percent": 97.5,
+                "target": 96
+              },
+              "branches": {
+                "percent": 95.9,
+                "target": 93.5
+              }
+            },
+            {
+              "folder": "src/requirements/",
+              "lines": {
+                "percent": 96.4,
+                "target": 96
+              },
+              "branches": {
+                "percent": 91.6,
+                "target": 90.5
+              }
+            },
+            {
+              "folder": "src/workflow/",
+              "lines": {
+                "percent": 96.5,
+                "target": 89.5
+              },
+              "branches": {
+                "percent": 95.1,
+                "target": 87.5
+              }
+            },
+            {
+              "folder": "src/agents/",
+              "lines": {
+                "percent": 75,
+                "target": 71
+              },
+              "branches": {
+                "percent": 78,
+                "target": 75
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "mutation",
+        "status": "reused",
+        "reason": "Runs once per approved plan.",
+        "source": {
+          "seq": 10,
+          "fingerprint": "9427fcdfaf113877227f39f0cef6fafef148cff00e32d5de5177211ea6ddeb08"
+        },
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "Raw mutation results",
+            "snapshot": ".katatay/local/mutation-timeouts/mutation/raw/20261208T163205.236Z_DwXZ6vFEDa23S3XHblQHEVVo1KjQYTLPp-QT6prtrTs.json"
+          },
+          {
+            "role": "analysis",
+            "title": "Mutation findings and limitations",
+            "snapshot": ".katatay/local/mutation-timeouts/mutation/findings/20261208T163205.237Z__gqcAwH4CbF7k-d3c5BKH6ELnvSLslkTQnnfBgVpo-8.json"
+          }
+        ],
+        "summary": {
+          "totalMutants": 0,
+          "killed": 0,
+          "survived": 0,
+          "unproved": 0,
+          "ignored": 0,
+          "errored": 0
+        }
+      },
+      {
+        "name": "boundaries",
+        "status": "ok",
+        "reason": "clean",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "boundaries output",
+            "snapshot": ".katatay/local/mutation-timeouts/checks/raw/20261208T165550.156Z_LRuVrla1kWRqNrggydRAnogmEofGuO6yNZRLXIO2Tq0.txt"
+          }
+        ],
+        "summary": {
+          "outcome": "clean",
+          "exitCode": 0
+        }
+      },
+      {
+        "name": "secrets",
+        "status": "ok",
+        "reason": "clean",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "secrets output",
+            "snapshot": ".katatay/local/mutation-timeouts/checks/raw/20261208T165550.728Z_rd-yYUb3m3NDeCpXB_t-QShsUr0B3_ylryV28OfLm_4.txt"
+          }
+        ],
+        "summary": {
+          "outcome": "clean",
+          "exitCode": 0
+        }
+      }
+    ],
+    "testFingerprint": "62c37ef0b31a21c5cf30872645d0bf4432bdcb8246f5ed51add531351a9b48fd",
+    "implementationFingerprint": "9e0d491a66276c3902406f7677f622a1ea80c99ec311e9eb7aba167152717725"
+  }
+}

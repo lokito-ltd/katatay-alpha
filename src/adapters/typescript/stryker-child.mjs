@@ -13,7 +13,10 @@
  * The process exits only once that log has left: see `stryker-answer.mjs`.
  */
 import { importFromProject } from './project-modules.mjs';
-import { answerAndExit } from './stryker-answer.mjs';
+import { answerAndExit, stopWithParent } from './stryker-answer.mjs';
+
+// Before Stryker starts any worker: if the wrapper is killed, the workers go too.
+stopWithParent();
 
 // The project's own Stryker, not one beside this file: see `project-modules.mjs`.
 // `stryker-process.ts` starts this process in the project's directory.

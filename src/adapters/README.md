@@ -375,6 +375,15 @@ referee stops it a few seconds later only as a backstop, and counts that as a
 run that proves nothing, because a process stopped from outside may leave its
 workers running. `verbose` asks for the tool's own log, on stderr.
 
+The referee runs the command in a process group of its own, and kills that
+whole group at the backstop, or when the referee itself is stopped. A process
+the command starts in a group of its own is out of reach of that kill. If the
+wrapper does start one, as the TypeScript wrapper does so it can stop
+Stryker's workers at the budget, that group must stop itself when its parent
+goes, whatever killed the parent. The TypeScript adapter's Stryker child
+watches its IPC channel for that: see `stopWithParent` in
+`typescript/stryker-answer.mjs`.
+
 A wrapper is named for the tool it wraps, such as `stryker-mutate.ts`, and
 holds what is true of that tool. Which tests a run uses, and which it leaves
 out, is the project's, so the project passes its own config to the wrapper as

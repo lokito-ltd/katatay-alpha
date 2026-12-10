@@ -3,11 +3,12 @@
  * or print something else. The real referee is asked by the machine suite, which
  * spawns the hooks.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { REFEREE, ask } from './referee.mjs';
+import { GUARD, REFEREE, ask, startArgs } from './referee.mjs';
 
 let dir;
 const stub = (name, body) => {
@@ -78,5 +79,36 @@ describe('asking the referee', () => {
 
   it('is a problem when the referee cannot be found', () => {
     expect(ask('write', {}, { program: join(dir, 'missing.mjs') }).problem).toMatch(/^the referee \(`on write`\) exited with 1/);
+  });
+});
+
+// A turn end runs the suite, so the referee starts under the guard, which stops
+// it and all it started if this hook or its parent is killed. Every other
+// moment starts the referee directly: the guard's two Node starts would slow
+// each gate call.
+describe('starting the referee', () => {
+  it('puts only the turn end under the guard, watching the hook\'s parent', () => {
+    expect(GUARD).toMatch(/src\/workflow\/process-guard\.mjs$/);
+    expect(startArgs('turn-end', ['w.mjs', 'on', 'turn-end']))
+      .toEqual([GUARD, 'watch', '--watch', String(process.ppid), '--', process.execPath, 'w.mjs', 'on', 'turn-end']);
+    for (const moment of ['write', 'prompt', 'plan-approved']) {
+      expect(startArgs(moment, ['w.mjs', 'on', moment]), moment).toEqual(['w.mjs', 'on', moment]);
+    }
+  });
+
+  // The stand-in says which process group it runs in. Only the guard starts a
+  // new one: a gate call's referee shares this test's group.
+  it('starts the turn end\'s referee in a process group of its own, and a gate call\'s in the hook\'s', () => {
+    const group = (pid) => Number(execFileSync('ps', ['-o', 'pgid=', '-p', String(pid)], { encoding: 'utf8' }).trim());
+    const reporter = stub('group.mjs', "import { execFileSync } from 'node:child_process'; process.stdout.write(JSON.stringify({ group: Number(execFileSync('ps', ['-o', 'pgid=', '-p', String(process.pid)], { encoding: 'utf8' }).trim()) }));");
+    vi.stubEnv('HOME', dir);
+    try {
+      expect(ask('write', {}, { program: reporter })).toEqual({ answer: { group: group(process.pid) } });
+      const turnEnd = ask('turn-end', { secondsLeft: 10 }, { program: reporter });
+      expect(turnEnd.answer.group).toBeGreaterThan(0);
+      expect(turnEnd.answer.group).not.toBe(group(process.pid));
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

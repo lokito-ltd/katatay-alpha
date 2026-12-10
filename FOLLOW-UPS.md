@@ -63,15 +63,6 @@ someone picks it up. Remove an item once a change file records it.
   tests near 80 this does not bite here yet. Where it does bite, the operator
   gets no message, and each turn end retries the same verify without end.
 
-- **Stop a mutation run when the hook that started it is killed.** Since
-  step 28, `runMutate` in `src/workflow/adapter.mjs` starts the mutation
-  command in its own process group, so its backstop can kill Stryker and
-  every worker under it. The cost is that the group no longer dies with its
-  parent. If the agent kills the turn-end hook mid-run, Stryker keeps running
-  unseen and can write `reports/mutation/mutation.json` after the next run
-  cleared it. Kill the group when verify itself is stopped, and add a test
-  that a child's own children are gone after the backstop fires.
-
 - **Catch a missed promotion from `accepted` to `active`.** In the
   `hello-plan` trial, the greeting worked and its acceptance test passed,
   but AC0001 stayed `accepted`. Removing the test still let

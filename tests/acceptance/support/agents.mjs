@@ -1,6 +1,7 @@
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { whenKttyRuns } from './ktty.mjs';
+import { whenKttyIsStarted } from './processes.mjs';
 
 // Runs an adapter action the way the agent starts its hook: the agent's own
 // JSON on stdin, from the given folder. `input` that is a string is sent as is.
@@ -116,4 +117,9 @@ export function givenACursorSavedPlan(folder, name, body) {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, `---\nname: ${name}\noverview: o\ntodos:\n  - id: a\n    content: Do it\n    status: pending\nisProject: false\n---\n\n${body}`);
   return path;
+}
+
+// Starts an adapter action as `whenAgentRuns` does, without waiting for it.
+export function whenAgentIsStarted(folder, adapter, action, input) {
+  return whenKttyIsStarted(['agent', adapter, action], { in: folder, input: JSON.stringify(input) });
 }

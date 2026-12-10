@@ -1,5 +1,6 @@
+import { EventEmitter } from 'node:events';
 import { describe, expect, it } from 'vitest';
-import { answerAndExit } from './stryker-answer.mjs';
+import { answerAndExit, stopWithParent } from './stryker-answer.mjs';
 
 /**
  * A stand-in process that records what happens, in order. Its streams and its
@@ -54,5 +55,41 @@ describe('the child ends its run', () => {
     };
     expect(await run({ results: [] })).toEqual(['exit 0']);
     expect(await run({ error: 'boom' })).toEqual(['exit 1']);
+  });
+});
+
+describe('the child stops with its parent', () => {
+  const child = (refusal) => {
+    const kills = [];
+    const proc = Object.assign(new EventEmitter(), {
+      pid: 40,
+      kill: (pid, signal) => {
+        kills.push([pid, signal]);
+        if (refusal) throw Object.assign(new Error(refusal), { code: refusal });
+      },
+    });
+    return { proc, kills };
+  };
+
+  it('kills its whole group once the channel to its parent closes, and not before', () => {
+    const { proc, kills } = child();
+    stopWithParent(proc);
+    expect(kills).toEqual([]);
+    proc.emit('disconnect');
+    expect(kills).toEqual([[-40, 'SIGKILL']]);
+    proc.emit('disconnect');
+    expect(kills).toHaveLength(1);
+  });
+
+  it('is not an error when the group is already gone', () => {
+    const { proc } = child('ESRCH');
+    stopWithParent(proc);
+    expect(() => proc.emit('disconnect')).not.toThrow();
+  });
+
+  it('throws any other failure to kill the group', () => {
+    const { proc } = child('EPERM');
+    stopWithParent(proc);
+    expect(() => proc.emit('disconnect')).toThrow('EPERM');
   });
 });

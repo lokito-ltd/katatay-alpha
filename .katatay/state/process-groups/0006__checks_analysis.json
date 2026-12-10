@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "seq": 6,
+  "prev": "87f7ba7ce6ed593695023a5a583e14d2bf07088cc3e85077f76c4c3900dac369",
+  "ts": "2026-12-10T15:44:05.861Z",
+  "event": "checks_analysis",
+  "payload": {
+    "verification": 5,
+    "summary": "Keep the two uncovered lines as they are: each is the entry line of a program that only runs as its own process, and slow process tests already exercise it. The verification's mutation result is stale and empty. Stryker's first pass ran the 58 related fast test files one at a time and passed its own 5-minute limit before any mutant was planted. A scoped Stryker run outside the workflow, using only the changed modules' own tests, killed 198 of 208 mutants. One survivor was a real gap, the mutation backstop in adapter.mjs, and this pass adds a fast test that kills it. Of the other survivors, five are module-load constants that existing tests already assert, and one is an equivalent mutant. Recommended follow-ups, each its own change: let Stryker's first pass use several Vitest workers, and move the slowest cases out of the fast suite.",
+    "analysisSnapshot": ".katatay/local/process-groups/checks-analysis/20261210T154405.857Z_2wLyPE28Hpd5BzcWOaycxq7At2898S16KtMzJrmiQLs.txt"
+  }
+}

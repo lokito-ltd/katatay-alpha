@@ -16,6 +16,29 @@ import { fileURLToPath } from 'node:url';
 
 export const REFEREE = fileURLToPath(new URL('../../../workflow/cli/workflow.mjs', import.meta.url));
 
+/**
+ * The guard that stops the referee, and everything it started, when this hook
+ * or whatever started it is killed. On macOS and Linux a child does not die
+ * with its parent, so a turn end whose hook was killed kept running verify
+ * unseen and could write evidence after the turn had ended. Found by path, as
+ * the referee is. Its roles and arguments are in
+ * `src/workflow/process-group.mjs`.
+ */
+export const GUARD = fileURLToPath(new URL('../../../workflow/process-guard.mjs', import.meta.url));
+
+/**
+ * The arguments to Node that start `args` for `moment`. Only the turn end goes
+ * through the guard: it runs the suite, and the guard's two Node starts would
+ * slow every other moment, which starts nothing long. `--watch` names this
+ * hook's own parent, so killing the shell or launcher above the hook stops the
+ * referee too.
+ */
+export function startArgs(moment, args) {
+  return moment === 'turn-end'
+    ? [GUARD, 'watch', '--watch', String(process.ppid), '--', process.execPath, ...args]
+    : args;
+}
+
 /** Start the referee command, directly or through the Stop coordinator.
  * The coordinator inherits its caller's output pipes so the original answer
  * and diagnostics go straight back to the hook.
@@ -58,7 +81,7 @@ export function ask(moment, input, { program = REFEREE } = {}) {
   const prefix = moment === 'turn-end'
     ? ['--experimental-sqlite', '--disable-warning=ExperimentalWarning', fileURLToPath(new URL('./serialized-stop.mjs', import.meta.url))]
     : [];
-  const run = runCommand([...prefix, program, 'on', moment], input);
+  const run = runCommand(startArgs(moment, [...prefix, program, 'on', moment]), input);
   // The first lines, because that is where a refusal's sentence and a crash's
   // error are. Node ends a crash with stack frames and its own version.
   const said = (run.stderr ?? '').trim().split('\n').filter((line) => line.trim() !== '').slice(0, 8).join('\n');

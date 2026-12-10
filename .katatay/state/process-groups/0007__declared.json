@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "seq": 7,
+  "prev": "2b5cbdae3f38275ed349ad5db9ea97e600eaf26543bc59fcedfe9785b3c6d0c1",
+  "ts": "2026-12-10T16:57:55.932Z",
+  "event": "declared",
+  "payload": {
+    "treeFingerprint": "beefadfa05ea5e4b029b680322828a0d65f41c79c8ef4307bc95688785ce471e",
+    "note": null,
+    "gaps": {
+      "uncoveredLines": 2,
+      "uncaughtMutants": 0
+    },
+    "summary": [
+      "prediction: 3 surprises · protected files: 0 · risk: HIGH",
+      "AC scenarios: 4 added, 0 reworded, 0 retired",
+      "tests: 53 added, 1 modified, 0 removed",
+      "change coverage 97% (76 of 78 lines) · mutants: 0 caught, 0 survived (inconclusive run) (time limit reached) (earlier tree)",
+      "follow-ups +0 −1 · code +334 −8 lines"
+    ],
+    "changeReportSnapshot": ".katatay/local/process-groups/change-report/20261210T165755.929Z_yMvhrTWmz98k6vj5a2rJm29sn388ONX5eQi3BsnWXwg.json"
+  }
+}

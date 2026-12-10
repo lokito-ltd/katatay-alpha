@@ -27,9 +27,20 @@ const MAY_START = {
   'workflow/runtime.mjs': ['program'], // its own Node, running its own files
   'workflow/referee-verify.ts': ['process.execPath'], // its own Node, for the workflow logbook check
   'workflow/agent.mjs': ['line'], // the one command the rulebook names for the agent adapter, through a shell
-  'workflow/adapter.mjs': ['command', 'compile.command'], // the commands the rulebook names, the compile command among them, through a shell
-  'workflow/checks.mjs': ['line'], // a check's command the rulebook names, its placeholders filled in, through a shell
+  'workflow/adapter.mjs': ['process.execPath', 'compile.command'], // its own Node, as the guard leading the mutation command's group; the compile command the rulebook names, through a shell
   'evidence/test-run.ts': ['testRun.command'], // the test command the rulebook names, through a shell
+};
+
+/**
+ * Files that import the means to start a program but start none themselves in
+ * a way the pattern below can read, by file, with what they start.
+ * `process-group.mjs` is the guard: its roles start its own Node and the
+ * command a caller names, through a `spawn` passed in so the fast tests can
+ * replace it, and `guardedSync` hands its caller's line to `spawnSync`. The
+ * checks start their commands through it.
+ */
+const MAY_IMPORT = {
+  'workflow/process-group.mjs': 'its own Node, as the guard, and the command its caller names: a check\'s or the mutation command',
 };
 
 /**
@@ -56,7 +67,7 @@ describe('the referee', () => {
   });
 
   it('imports the means to start a program only where it may', () => {
-    const offenders = referee().filter((path) => IMPORTS_CHILD_PROCESS.test(code(path)) && !(path in MAY_START));
+    const offenders = referee().filter((path) => IMPORTS_CHILD_PROCESS.test(code(path)) && !(path in MAY_START) && !(path in MAY_IMPORT));
     expect(offenders).toEqual([]);
   });
 

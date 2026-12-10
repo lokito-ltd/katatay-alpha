@@ -29,3 +29,31 @@ export function answerAndExit(answer, proc = process) {
     proc.exit(answer.error === undefined ? 0 : 1);
   });
 }
+
+/**
+ * Stops this process's group, Stryker and every worker, when the process that
+ * forked it goes away.
+ *
+ * `stryker-process.ts` starts this child as the leader of a group of its own,
+ * so it can stop the workers at the budget. The cost is that the group no
+ * longer dies with its parent. The parent's own cleanup is an `exit` handler,
+ * and a process killed with SIGKILL runs none: the referee's backstop kills
+ * the mutation command's group that way, and Stryker kept running, able to
+ * write its report after the next run had cleared it.
+ *
+ * The IPC channel closes when the parent dies, whatever killed it, and Node
+ * emits `disconnect` here, so nothing needs polling. The parent never
+ * disconnects on its own: it waits for this child to close.
+ *
+ * Linux and macOS only, as the rest of this adapter: the negative pid names
+ * the group.
+ */
+export function stopWithParent(proc = process) {
+  proc.once('disconnect', () => {
+    try {
+      proc.kill(-proc.pid, 'SIGKILL');
+    } catch (error) {
+      if (error.code !== 'ESRCH') throw error;
+    }
+  });
+}

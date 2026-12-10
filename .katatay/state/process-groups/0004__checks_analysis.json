@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "seq": 4,
+  "prev": "5375e44c83cc23d41e2d65da09b58520a11e8ee40816bac47a37d740a9558cc7",
+  "ts": "2026-12-08T18:29:14.570Z",
+  "event": "checks_analysis",
+  "payload": {
+    "verification": 3,
+    "summary": "Verification passed. The two uncovered lines are program entry points that run only in a separate process: the guard's `runGuard(process.argv…)` call, and the Stryker child's `stopWithParent()` call. No in-process test can reach them, and process tests already exercise both paths. The mutation run checked no mutant before its 240-second limit, so this pass gives no mutation evidence for process-group.mjs, stryker-answer.mjs, checks.mjs, adapter.mjs or the hooks' startArgs. Recommendation: the operator runs `workflow mutate` by hand to measure the new guard logic. One known gap: AC0078.2's acceptance test also passes on the baseline. Its stand-in tool stops its own group, so it shows the contract, not the Stryker fix. That fix is shown by the integration test of stopWithParent behind a SIGKILLed wrapper, and by reading stryker-child.mjs, which calls it before Stryker loads.",
+    "analysisSnapshot": ".katatay/local/process-groups/checks-analysis/20261208T182914.567Z_206sEU4JSpMdwx_2Ltgv4p-MDiFY0kcSSKAS4UbmlJM.txt"
+  }
+}

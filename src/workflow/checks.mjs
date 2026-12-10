@@ -22,7 +22,7 @@
  * Verify runs every check (`referee-verify.ts`). This module only runs one and
  * says how it ended. Plain Node, as the rest of `src/workflow/`.
  */
-import { spawnSync } from 'node:child_process';
+import { guardedSync } from './process-group.mjs';
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
 import { changedFiles } from './frozen.mjs';
@@ -107,8 +107,9 @@ export function executeCheck(check, { root = process.cwd(), baseline = baselineS
   }
 
   const line = commandWith(check.command, values);
-  const run = spawnSync(line, {
-    shell: true,
+  // Through the guard, so the time limit stops everything the command
+  // started, not only its shell. See `process-group.mjs`.
+  const run = guardedSync(line, {
     cwd: root,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],

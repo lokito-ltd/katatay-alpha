@@ -17,6 +17,29 @@ import { fileURLToPath } from 'node:url';
 export const REFEREE = fileURLToPath(new URL('../../../workflow/cli/workflow.mjs', import.meta.url));
 
 /**
+ * The guard that stops the referee, and everything it started, when this hook
+ * or whatever started it is killed. On macOS and Linux a child does not die
+ * with its parent, so a turn end whose hook was killed kept running verify
+ * unseen and could write evidence after the turn had ended. Found by path, as
+ * the referee is. Its roles and arguments are in
+ * `src/workflow/process-group.mjs`.
+ */
+export const GUARD = fileURLToPath(new URL('../../../workflow/process-guard.mjs', import.meta.url));
+
+/**
+ * The arguments to Node that start `args` for `moment`. Only the turn end goes
+ * through the guard: it runs the suite, and the guard's two Node starts would
+ * slow every other moment, which starts nothing long. `--watch` names this
+ * hook's own parent, so killing the shell or launcher above the hook stops the
+ * referee too.
+ */
+export function startArgs(moment, args) {
+  return moment === 'turn-end'
+    ? [GUARD, 'watch', '--watch', String(process.ppid), '--', process.execPath, ...args]
+    : args;
+}
+
+/**
  * Starts the moment and reads its answer.
  *
  * Returns `{ answer }` with the parsed object, or `{ problem }` with a sentence
@@ -35,7 +58,7 @@ export const REFEREE = fileURLToPath(new URL('../../../workflow/cli/workflow.mjs
  * @returns {{ answer: object } | { problem: string }}
  */
 export function ask(moment, input, { program = REFEREE } = {}) {
-  const run = spawnSync(process.execPath, [program, 'on', moment], {
+  const run = spawnSync(process.execPath, startArgs(moment, [program, 'on', moment]), {
     input: JSON.stringify(input),
     encoding: 'utf8',
     stdio: ['pipe', 'pipe', 'pipe'],

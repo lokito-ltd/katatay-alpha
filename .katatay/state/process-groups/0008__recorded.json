@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "seq": 8,
+  "prev": "ccf3df4e019f4e6cceb7f23c700cef8eb7ce090864f5d44eb89722285e1eaf87",
+  "ts": "2026-12-10T16:58:39.059Z",
+  "event": "recorded",
+  "payload": {
+    "treeFingerprint": "beefadfa05ea5e4b029b680322828a0d65f41c79c8ef4307bc95688785ce471e",
+    "changes": "1b92f55c1d0495290ae25ba8fb577aa7cac202ed0c8e056a9fada7465e39bc3d",
+    "files": [
+      "requirements/changes/20261210T165801Z__stopped_processes.md"
+    ]
+  }
+}

@@ -108,7 +108,7 @@ describe('the tool modules', () => {
     'workflow/agent.mjs', // the shell, for the command the agent section names
     'workflow/runtime.mjs', // node, for every file of the referee's own that is started
     'workflow/adapter.mjs', // the shell, for the commands the adapter section names
-    'workflow/checks.mjs', // the shell, for each check's command the rulebook names
+    'workflow/process-group.mjs', // node and the shell, for a command in a process group it can stop: the checks and the mutation command
     'workflow/referee-verify.ts', // node, for state:verify
     'evidence/test-run.ts', // the shell, for the test command the rulebook names
     'adapters/typescript/stryker-process.ts', // node, for Stryker in a process tree it can stop

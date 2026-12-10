@@ -34,6 +34,7 @@ import { isAbsolute, relative } from 'node:path';
 import { CONFIG, TargetError, readAdapterSettings } from './rulebook.mjs';
 import { matcher } from './glob.mjs';
 import { AdapterError, NONE } from './adapter-settings.mjs';
+import { shellArgs } from './process-group.mjs';
 
 export { globToRegExp, matcher } from './glob.mjs';
 export { AdapterError, COMPILE_MEANINGS, NONE, literalFolder, parseAdapter, parseCompileExitCodes } from './adapter-settings.mjs';
@@ -121,7 +122,9 @@ export const MUTATE_EXITS = { 0: 'clean', 1: 'survived', 2: 'nothing' };
 export async function runMutate({ command, root = process.cwd(), input, timeout, keepErrors = false }) {
   // Commands may be shell pipelines. Stop the whole group at the hard limit
   // so a child cannot keep running or write a stale report after a retry.
-  const child = spawn(command, { shell: true, detached: true, cwd: root, stdio: ['pipe', 'pipe', keepErrors ? 'pipe' : 'inherit'] });
+  // The guard leads the group and kills it if this process dies first, which
+  // a detached group would otherwise outlive. See `process-group.mjs`.
+  const child = spawn(process.execPath, shellArgs('lead', command), { detached: true, cwd: root, stdio: ['pipe', 'pipe', keepErrors ? 'pipe' : 'inherit'] });
   let problem;
   const stop = () => {
     try { process.kill(-child.pid, 'SIGKILL'); }

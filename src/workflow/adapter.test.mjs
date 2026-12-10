@@ -666,6 +666,20 @@ describe('running the mutation command', () => {
     expect(await run({ input: 'x'.repeat(2_000_000), timeout: 5 })).toEqual({ outcome: 'clean', text: 'finished' });
   });
 
+  // The backstop kills the command's whole process group. The command must
+  // head a group of its own for that kill to reach anything: without one, the
+  // kill finds no group, and the run waits for the command to end by itself.
+  // The test gives up after 3 seconds on its own, so a run that never stops
+  // fails an assertion here instead of waiting for Vitest's deadline.
+  it('stops a command still running at its time limit, and says so', async () => {
+    configure('sleep 30');
+    const gaveUp = new Promise(resolve => { setTimeout(() => resolve('still waiting after 3 seconds'), 3000).unref(); });
+    const error = await Promise.race([thrown(() => run({ timeout: 0.5 })), gaveUp]);
+    expect(error).toBeInstanceOf(AdapterError);
+    expect(error.timedOut).toBe(true);
+    expect(error.message).toContain('adapter: mutate (`sleep 30`) was still running after 0.5 seconds, and was stopped.');
+  });
+
   it('reports a startup failure when the working directory disappeared', async () => {
     configure('echo result');
     await expect(run({ root: join(root, 'missing') })).rejects.toThrow(/could not be run.*ENOENT/);

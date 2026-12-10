@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "seq": 2,
+  "prev": "a5848f1c70713ad89687d3ec66e1432654e0e388cce4b3a242dc701a965cf210",
+  "ts": "2026-12-08T18:09:32.268Z",
+  "event": "triaged",
+  "payload": {
+    "treeFingerprint": "504df93caa0eaf9100f5ca9e7e8876fde856317d2f0c81b4e4e7e46bee204145",
+    "implementationFingerprint": "6278aa64bf7712cad8c5b9f48341fa23b10b8a3d2be94d9734f2a77388c4fef3",
+    "level": "HIGH",
+    "reasons": [
+      "Raised to HIGH by surprise failures: 3 against 0 predicted, 20% or more."
+    ],
+    "evidence": [
+      {
+        "role": "raw",
+        "title": "JUnit: reports/junit/fast.xml",
+        "snapshot": ".katatay/local/process-groups/junit/20261208T180931.914Z_VQ8XLvmXl6372EcHTtkb1vIajgErXsS9Cntsy_hZAAo.xml"
+      },
+      {
+        "role": "raw",
+        "title": "JUnit: reports/junit/slow.xml",
+        "snapshot": ".katatay/local/process-groups/junit/20261208T180931.917Z_R-3LsoJ1wXJUByGquFlXXX0H3o6ynzSYPkpgUwdJuH0.xml"
+      },
+      {
+        "role": "analysis",
+        "title": "Triage analysis",
+        "snapshot": ".katatay/local/process-groups/triage/20261208T180932.266Z_FOAQiT-EM6w8M7MDivAJvwREc2Gfp2SFECL88YViQbM.json"
+      }
+    ],
+    "testCount": 4806,
+    "predicted": {
+      "failed": 0,
+      "total": 0
+    },
+    "surprise": {
+      "failed": 3,
+      "total": 4849
+    },
+    "overPredicted": {
+      "count": 0,
+      "total": 0
+    },
+    "notRun": {
+      "predicted": 0,
+      "unpredicted": 0
+    },
+    "implemented": true
+  }
+}
